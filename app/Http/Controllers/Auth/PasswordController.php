@@ -23,6 +23,7 @@ class PasswordController extends Controller
         $request->user()->update([
             'password' => Hash::make($validated['password']),
         ]);
+        $request->user()->forceFill(['must_change_password' => false, 'password_changed_at' => now()])->save();
 
         return back()->with('status', 'password-updated');
     }

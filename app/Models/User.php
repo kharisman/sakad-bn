@@ -29,7 +29,19 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
+            'password_changed_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Akun baru (dibuat admin/import) wajib ganti password saat login pertama.
+        static::creating(function (User $user) {
+            if ($user->must_change_password === null) {
+                $user->must_change_password = true;
+            }
+        });
     }
 
     public function mahasiswa()

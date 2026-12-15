@@ -28,6 +28,8 @@ class AuthPmbController extends Controller
             'password' => Hash::make($request->password),
             'role' => 'pmb'
         ]);
+        // Pendaftar membuat password sendiri, jadi tidak perlu dipaksa ganti.
+        $user->forceFill(['must_change_password' => false])->save();
 
         Auth::login($user);
 

@@ -1,4 +1,4 @@
-@extends('layouts.guest')
+@extends('layouts.error')
 
 @section('content')
 <div class="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-siakad-900 via-siakad-800 to-siakad-900">

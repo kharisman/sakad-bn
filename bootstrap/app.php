@@ -35,6 +35,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Global middleware - applies to all requests
         $middleware->append(\App\Http\Middleware\SecurityHeadersMiddleware::class);
 
+        // Wajib ganti password awal sebelum memakai aplikasi
+        $middleware->appendToGroup('web', \App\Http\Middleware\EnsurePasswordChanged::class);
+
         $middleware->redirectGuestsTo(function (Request $request) {
             return $request->is('pmb') || $request->is('pmb/*')
                 ? route('pmb.login')
