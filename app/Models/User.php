@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
+use Spatie\Permission\Traits\HasRoles;
+
+class User extends Authenticatable
+{
+    use HasFactory, HasRoles, Notifiable;
+
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'role',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+
+    public function mahasiswa()
+    {
+        return $this->hasOne(Mahasiswa::class);
+    }
+
+    public function dosen()
+    {
+        return $this->hasOne(Dosen::class);
+    }
+
+    public function pmbPendaftar()
+    {
+        return $this->hasOne(PmbPendaftar::class);
+    }
+
+    /**
+     * Check if user is superadmin (can access all data)
+     */
+    public function isSuperAdmin(): bool
+    {
+        return $this->effectiveRole() === 'superadmin';
+    }
+
+    /**
+     * Resolve legacy role values and fall back to the Spatie role assignment.
+     */
+    public function effectiveRole(): ?string
+    {
+        $role = filled($this->role)
+            ? $this->role
+            : $this->getRoleNames()->first();
+
+        if (! $role) {
+            return null;
+        }
+
+        $role = Str::of($role)
+            ->trim()
+            ->lower()
+            ->replace([' ', '-'], '_')
+            ->toString();
+
+        return match ($role) {
+            'super_admin' => 'superadmin',
+            default => $role,
+        };
+    }
+
+    /**
+     * Check if user is admin (superadmin or baak)
+     */
+    public function isAdmin(): bool
+    {
+        return in_array($this->effectiveRole(), ['superadmin', 'baak'], true);
+    }
+}

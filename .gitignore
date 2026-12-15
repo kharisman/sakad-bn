@@ -1,0 +1,17 @@
+/vendor/
+/node_modules/
+/public/hot
+/public/storage
+/storage/*.key
+/storage/app/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+/bootstrap/cache/*.php
+.env
+.env.*
+!.env.example
+debug_*.php
+debug_output.txt
+.phpunit.result.cache
