@@ -7,6 +7,7 @@ use App\Models\LmsTopik;
 use App\Models\MataKuliah;
 use App\Models\Prodi;
 use App\Models\User;
+use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -84,10 +85,14 @@ class ElearningController extends Controller
         $bisaMengisi = $this->canContribute($user, $mataKuliah);
         $maxUploadMb = (int) floor(self::maxUploadKb() / 1024);
         $nextPertemuan = (int) $topik->max('pertemuan_ke') + 1;
+        // Satu pertemuan bisa berisi beberapa topik; topik tanpa nomor = "Topik Umum".
+        $pertemuan = $topik->groupBy(fn ($t) => $t->pertemuan_ke ?? 0)
+            ->sortKeysUsing(fn ($a, $b) => ($a === 0) <=> ($b === 0) ?: $a <=> $b);
 
         return view('elearning.show', [
             'mataKuliah' => $mataKuliah,
             'topik' => $topik,
+            'pertemuan' => $pertemuan,
             'materiLengkap' => $materiLengkap,
             'bisaMengisi' => $bisaMengisi,
             'nextPertemuan' => $nextPertemuan,
@@ -147,7 +152,7 @@ class ElearningController extends Controller
             'topik_id' => ['nullable', Rule::exists('lms_topik', 'id')->where('mata_kuliah_id', $mataKuliah->id)],
             'tipe' => ['required', Rule::in(['pdf', 'file', 'link', 'teks'])],
             'judul' => ['required', 'string', 'max:255'],
-            'isi' => ['nullable', 'string', 'max:20000', 'required_if:tipe,teks'],
+            'isi' => ['nullable', 'string', 'max:500000', 'required_if:tipe,teks'],
             'url' => ['nullable', 'url', 'max:1000', 'required_if:tipe,link'],
             'berkas' => [
                 'nullable', 'file', 'max:'.self::maxUploadKb(), 'required_if:tipe,pdf', 'required_if:tipe,file',
@@ -162,6 +167,10 @@ class ElearningController extends Controller
             'url.url' => 'Link tidak valid (awali dengan https://).',
             'isi.required_if' => 'Isi teks wajib diisi.',
         ]);
+        $data['isi'] = RichText::clean($data['isi'] ?? null);
+        if ($data['tipe'] === 'teks' && $data['isi'] === null) {
+            return back()->withInput()->withErrors(['isi' => 'Isi teks wajib diisi.']);
+        }
 
         $konten = new LmsKonten([
             'mata_kuliah_id' => $mataKuliah->id,
@@ -201,14 +210,18 @@ class ElearningController extends Controller
         $data = $request->validate([
             'topik_id' => ['nullable', Rule::exists('lms_topik', 'id')->where('mata_kuliah_id', $mataKuliah->id)],
             'judul' => ['required', 'string', 'max:255'],
-            'isi' => ['nullable', 'string', 'max:20000'],
+            'isi' => ['nullable', 'string', 'max:500000'],
             'url' => [$konten->tipe === 'link' ? 'required' : 'nullable', 'url', 'max:1000'],
         ]);
+        $data['isi'] = RichText::clean($data['isi'] ?? null);
+        if ($konten->tipe === 'teks' && $data['isi'] === null) {
+            return back()->withErrors(['isi' => 'Isi teks wajib diisi.']);
+        }
 
         $konten->update([
             'topik_id' => $data['topik_id'] ?? null,
             'judul' => $data['judul'],
-            'isi' => $data['isi'] ?? $konten->isi,
+            'isi' => $data['isi'],
             'url' => $konten->tipe === 'link' ? $data['url'] : $konten->url,
         ]);
 
@@ -310,12 +323,16 @@ class ElearningController extends Controller
 
     private function validateTopik(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'pertemuan_ke' => ['nullable', 'integer', 'min:1', 'max:32'],
             'judul' => ['required', 'string', 'max:255'],
-            'deskripsi' => ['nullable', 'string', 'max:5000'],
+            'isi' => ['nullable', 'string', 'max:500000'],
         ], [
-            'judul.required' => 'Judul pertemuan/topik wajib diisi.',
+            'judul.required' => 'Judul topik wajib diisi.',
+            'isi.max' => 'Isi topik terlalu panjang.',
         ]);
+        $data['isi'] = RichText::clean($data['isi'] ?? null);
+
+        return $data;
     }
 }

@@ -4,10 +4,8 @@
         <div class="flex-1 min-w-0">
             <p class="font-medium text-siakad-dark dark:text-white">{{ $k->judul }}</p>
 
-            @if($k->tipe === 'teks')
-                <div class="mt-1 text-sm text-siakad-dark dark:text-gray-200 whitespace-pre-line">{{ $k->isi }}</div>
-            @elseif($k->isi)
-                <p class="mt-1 text-sm text-siakad-secondary dark:text-gray-400 whitespace-pre-line">{{ $k->isi }}</p>
+            @if($k->isi)
+                <div x-show="!edit" class="mt-1 rich-content {{ $k->tipe === 'teks' ? 'text-siakad-dark dark:text-gray-200' : 'text-siakad-secondary dark:text-gray-400' }}">{{ \App\Support\RichText::render($k->isi) }}</div>
             @endif
 
             <div class="mt-2 flex flex-wrap items-center gap-3 text-sm">
@@ -43,15 +41,15 @@
             @csrf @method('PUT')
             <input type="text" name="judul" value="{{ $k->judul }}" required class="{{ $input }}">
             <select name="topik_id" class="{{ $input }}">
-                <option value="">Materi Lengkap (tanpa pertemuan)</option>
+                <option value="">Materi Lengkap</option>
                 @foreach($topik as $t)
-                    <option value="{{ $t->id }}" @selected($k->topik_id === $t->id)>{{ $t->pertemuan_ke ? 'P'.$t->pertemuan_ke.' – ' : '' }}{{ \Illuminate\Support\Str::limit($t->judul, 40) }}</option>
+                    <option value="{{ $t->id }}" @selected((int) $k->topik_id === (int) $t->id)>{{ $t->pertemuan_ke ? 'P'.$t->pertemuan_ke.' – ' : '' }}{{ \Illuminate\Support\Str::limit($t->judul, 40) }}</option>
                 @endforeach
             </select>
             @if($k->tipe === 'link')
                 <input type="url" name="url" value="{{ $k->url }}" required class="{{ $input }} md:col-span-2">
             @endif
-            <textarea name="isi" rows="2" class="{{ $input }} md:col-span-2">{{ $k->isi }}</textarea>
+            <div class="md:col-span-2"><x-rich-editor name="isi" :value="$k->isi" /></div>
             <div class="md:col-span-2"><button type="submit" class="{{ $btn }}">Simpan</button></div>
         </form>
     @endif

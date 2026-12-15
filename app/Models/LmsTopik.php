@@ -8,7 +8,7 @@ class LmsTopik extends Model
 {
     protected $table = 'lms_topik';
 
-    protected $fillable = ['mata_kuliah_id', 'pertemuan_ke', 'judul', 'deskripsi', 'urutan', 'created_by'];
+    protected $fillable = ['mata_kuliah_id', 'pertemuan_ke', 'judul', 'isi', 'urutan', 'created_by'];
 
     public function mataKuliah()
     {
