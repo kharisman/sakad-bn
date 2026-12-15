@@ -45,3 +45,4 @@ require __DIR__.'/dosen/index.php';
 require __DIR__.'/kaprodi.php';
 require __DIR__.'/mahasiswa/index.php';
 require __DIR__.'/elearning-monitoring.php';
+require __DIR__.'/elearning.php';

@@ -52,5 +52,13 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Upload melebihi post_max_size server: kembali ke form dengan pesan, bukan halaman 413.
+        $exceptions->render(function (\Illuminate\Http\Exceptions\PostTooLargeException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return null;
+            }
+            $maxMb = (int) floor(\App\Http\Controllers\ElearningController::maxUploadKb() / 1024);
+
+            return redirect()->back()->withErrors(['berkas' => "Ukuran file melebihi batas server ({$maxMb} MB)."]);
+        });
     })->create();

@@ -78,4 +78,14 @@ class MataKuliah extends Model
     {
         return $this->hasMany(CbtQuestionAssignment::class);
     }
+
+    public function lmsTopik()
+    {
+        return $this->hasMany(LmsTopik::class);
+    }
+
+    public function lmsKonten()
+    {
+        return $this->hasMany(LmsKonten::class);
+    }
 }
