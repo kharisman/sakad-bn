@@ -12,6 +12,9 @@ class User extends Authenticatable
 {
     use HasFactory, HasRoles, Notifiable;
 
+    /** Role yang wajib ganti password awal saat login pertama. */
+    public const ROLES_WAJIB_GANTI_PASSWORD = ['dosen', 'mahasiswa'];
+
     protected $fillable = [
         'name',
         'email',
@@ -36,10 +39,11 @@ class User extends Authenticatable
 
     protected static function booted(): void
     {
-        // Akun baru (dibuat admin/import) wajib ganti password saat login pertama.
+        // Akun dosen/mahasiswa baru (dibuat admin/import) wajib ganti password saat login pertama.
+        // Pimpinan/staf sementara dikecualikan (permintaan PIC, 2026-12-15).
         static::creating(function (User $user) {
             if ($user->must_change_password === null) {
-                $user->must_change_password = true;
+                $user->must_change_password = in_array($user->role, self::ROLES_WAJIB_GANTI_PASSWORD, true);
             }
         });
     }
