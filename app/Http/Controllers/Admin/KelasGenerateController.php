@@ -68,13 +68,20 @@ class KelasGenerateController extends Controller
             'prodi_id' => 'required|exists:prodi,id',
             'mk' => 'required|array|min:1',
             'mk.*' => ['integer', Rule::exists('mata_kuliah', 'id')->where('prodi_id', $request->input('prodi_id'))],
-            'dosen_id' => 'required|exists:dosen,id',
             'nama_kelas' => 'required|string|max:10',
-            'kapasitas' => 'required|integer|min:1|max:1000',
+            'dosen' => 'array',
+            'dosen.*' => 'nullable|exists:dosen,id',
+            'kapasitas' => 'array',
+            'kapasitas.*' => 'nullable|integer|min:1|max:1000',
         ], [
             'mk.required' => 'Centang minimal satu mata kuliah.',
-            'dosen_id.required' => 'Pilih dosen.',
         ]);
+
+        $tanpaDosen = collect($data['mk'])->reject(fn ($id) => !empty($data['dosen'][$id]) && !empty($data['kapasitas'][$id]));
+        if ($tanpaDosen->isNotEmpty()) {
+            $nama = MataKuliah::whereIn('id', $tanpaDosen)->pluck('kode_mk')->implode(', ');
+            return back()->withInput()->withErrors(['dosen' => "Isi dosen dan kapasitas untuk mata kuliah yang dicentang: {$nama}."]);
+        }
 
         $dibuat = 0;
         $dilewati = 0;
@@ -88,10 +95,10 @@ class KelasGenerateController extends Controller
                 }
                 Kelas::create([
                     'mata_kuliah_id' => $mkId,
-                    'dosen_id' => $data['dosen_id'],
+                    'dosen_id' => $data['dosen'][$mkId],
                     'tahun_akademik_id' => $ta->id,
                     'nama_kelas' => $data['nama_kelas'],
-                    'kapasitas' => $data['kapasitas'],
+                    'kapasitas' => $data['kapasitas'][$mkId],
                 ]);
                 $dibuat++;
             }
