@@ -56,7 +56,7 @@
         @csrf
         <input type="hidden" name="prodi_id" value="{{ $prodiId }}">
 
-        <div class="card-saas dark:bg-gray-800 overflow-hidden mb-6">
+        <div class="card-saas dark:bg-gray-800 overflow-x-auto mb-6">
             <div class="px-5 py-3 border-b border-siakad-light dark:border-gray-700 flex items-center justify-between gap-3">
                 <h3 class="font-semibold text-siakad-dark dark:text-white">4. Centang mata kuliah yang dibuka, pilih dosen & kapasitas — Semester {{ $semester }}</h3>
                 @if($mataKuliah->isNotEmpty())
