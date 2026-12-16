@@ -12,6 +12,7 @@ use App\Models\Ruangan;
 use App\Models\TahunAkademik;
 use App\Services\AkademikService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class KelasController extends Controller
@@ -159,14 +160,41 @@ class KelasController extends Controller
             'dosen_id' => 'required|exists:dosen,id',
             'nama_kelas' => 'required|string',
             'kapasitas' => 'nullable|integer|min:1',
-            'hari' => 'nullable|in:Senin,Selasa,Rabu,Kamis,Jumat,Sabtu',
-            'jam_mulai' => 'nullable|date_format:H:i',
-            'jam_selesai' => 'nullable|date_format:H:i',
-            'ruangan_id' => 'nullable|exists:ruangan,id',
+            'jadwal' => 'nullable|array',
+            'jadwal.*.id' => 'nullable|integer',
+            'jadwal.*.hari' => 'nullable|in:Senin,Selasa,Rabu,Kamis,Jumat,Sabtu',
+            'jadwal.*.jam_mulai' => 'nullable|date_format:H:i',
+            'jadwal.*.jam_selesai' => 'nullable|date_format:H:i',
+            'jadwal.*.ruangan_id' => 'nullable|exists:ruangan,id',
         ]);
 
         $this->authorizeKelasEntitiesAccess((int) $validated['mata_kuliah_id'], (int) $validated['dosen_id']);
-        $ruangan = $this->validateRuangan($validated, $kelas->jadwal()->first()?->id, $kelas->tahun_akademik_id);
+
+        // Kumpulkan baris jadwal yang diisi (boleh lebih dari satu hari/jam).
+        $rows = [];
+        foreach (array_values($validated['jadwal'] ?? []) as $i => $row) {
+            $isi = array_filter([$row['hari'] ?? null, $row['jam_mulai'] ?? null, $row['jam_selesai'] ?? null]);
+            if (!$isi && empty($row['ruangan_id'])) {
+                continue; // baris kosong
+            }
+            $no = $i + 1;
+            if (count($isi) < 3) {
+                throw ValidationException::withMessages(['jadwal' => "Jadwal ke-{$no}: lengkapi hari, jam mulai, dan jam selesai."]);
+            }
+            if ($row['jam_selesai'] <= $row['jam_mulai']) {
+                throw ValidationException::withMessages(['jadwal' => "Jadwal ke-{$no}: jam selesai harus setelah jam mulai."]);
+            }
+            foreach ($rows as $j => $lain) {
+                if ($lain['hari'] === $row['hari'] && $lain['jam_mulai'] < $row['jam_selesai'] && $lain['jam_selesai'] > $row['jam_mulai']) {
+                    throw ValidationException::withMessages(['jadwal' => 'Jadwal ke-'.($j + 1)." dan ke-{$no} bentrok (hari & jam sama)."]);
+                }
+            }
+            $row['ruang'] = $this->validateRuangan(
+                ['ruangan_id' => $row['ruangan_id'] ?? null, 'kapasitas' => $validated['kapasitas'], 'hari' => $row['hari'], 'jam_mulai' => $row['jam_mulai'], 'jam_selesai' => $row['jam_selesai']],
+                null, $kelas->tahun_akademik_id, $kelas->id
+            );
+            $rows[] = $row;
+        }
 
         $kelas->update([
             'mata_kuliah_id' => $validated['mata_kuliah_id'],
@@ -175,46 +203,43 @@ class KelasController extends Controller
             'kapasitas' => $validated['kapasitas'],
         ]);
 
-        // Update or create jadwal with notification
-        if (! empty($validated['hari']) && ! empty($validated['jam_mulai']) && ! empty($validated['jam_selesai'])) {
-            $oldJadwal = $kelas->jadwal()->first();
+        $ringkas = fn ($list) => collect($list)->map(fn ($j) => $j['hari'].' '.substr($j['jam_mulai'], 0, 5).'-'.substr($j['jam_selesai'], 0, 5).' ('.($j['ruangan'] ?? '-').')')->implode(', ');
+        $lama = $kelas->jadwal()->orderBy('id')->get();
+        $ringkasLama = $ringkas($lama->map(fn ($j) => ['hari' => $j->hari, 'jam_mulai' => (string) $j->jam_mulai, 'jam_selesai' => (string) $j->jam_selesai, 'ruangan' => $j->ruangan]));
 
-            // Track changes
-            $changes = [];
-            if ($oldJadwal) {
-                if ($oldJadwal->hari !== $validated['hari']) {
-                    $changes['hari'] = ['old' => $oldJadwal->hari, 'new' => $validated['hari']];
+        // Perbarui jadwal yang ada (pertemuan/presensi tetap tersambung), buat yang baru, hapus yang dibuang.
+        $dipakai = [];
+        $baru = DB::transaction(function () use ($kelas, $rows, $lama, &$dipakai) {
+            $hasil = [];
+            foreach ($rows as $row) {
+                $data = [
+                    'hari' => $row['hari'],
+                    'jam_mulai' => $row['jam_mulai'],
+                    'jam_selesai' => $row['jam_selesai'],
+                    'ruangan_id' => $row['ruang']?->id,
+                    'ruangan' => $row['ruang']?->kode_ruangan,
+                ];
+                $ada = !empty($row['id']) ? $lama->firstWhere('id', (int) $row['id']) : null;
+                if ($ada) {
+                    $ada->update($data);
+                    $hasil[] = $ada;
+                } else {
+                    $hasil[] = $kelas->jadwal()->create($data);
                 }
-                $oldJam = \Carbon\Carbon::parse($oldJadwal->jam_mulai)->format('H:i').'-'.\Carbon\Carbon::parse($oldJadwal->jam_selesai)->format('H:i');
-                $newJam = $validated['jam_mulai'].'-'.$validated['jam_selesai'];
-                if ($oldJam !== $newJam) {
-                    $changes['jam'] = ['old' => $oldJam, 'new' => $newJam];
-                }
-                if (($oldJadwal->ruangan_id ?? null) !== $ruangan?->id) {
-                    $changes['ruangan'] = ['old' => $oldJadwal->ruangan ?? '-', 'new' => $ruangan?->kode_ruangan ?? '-'];
-                }
+                $dipakai[] = end($hasil)->id;
             }
+            $kelas->jadwal()->whereNotIn('id', $dipakai ?: [0])->delete();
 
-            $jadwal = $kelas->jadwal()->updateOrCreate(
-                ['kelas_id' => $kelas->id],
-                [
-                    'hari' => $validated['hari'],
-                    'jam_mulai' => $validated['jam_mulai'],
-                    'jam_selesai' => $validated['jam_selesai'],
-                    'ruangan_id' => $ruangan?->id,
-                    'ruangan' => $ruangan?->kode_ruangan,
-                ]
-            );
+            return $hasil;
+        });
 
-            // Send notification if there are changes
-            if (! empty($changes)) {
-                $kelas->load('mataKuliah');
-                $notificationService = app(\App\Services\NotificationService::class);
-                $count = $notificationService->notifyJadwalChange($kelas, $jadwal, $changes);
-
-                if ($count > 0) {
-                    return redirect()->back()->with('success', "Kelas berhasil diupdate. Notifikasi terkirim ke {$count} mahasiswa.");
-                }
+        $ringkasBaru = $ringkas(collect($baru)->map(fn ($j) => ['hari' => $j->hari, 'jam_mulai' => (string) $j->jam_mulai, 'jam_selesai' => (string) $j->jam_selesai, 'ruangan' => $j->ruangan]));
+        if ($lama->isNotEmpty() && $baru && $ringkasLama !== $ringkasBaru) {
+            $kelas->load('mataKuliah');
+            $count = app(\App\Services\NotificationService::class)
+                ->notifyJadwalChange($kelas, $baru[0], ['jam' => ['old' => $ringkasLama, 'new' => $ringkasBaru]]);
+            if ($count > 0) {
+                return redirect()->back()->with('success', "Kelas berhasil diupdate. Notifikasi terkirim ke {$count} mahasiswa.");
             }
         }
 
@@ -251,7 +276,7 @@ class KelasController extends Controller
         }
     }
 
-    private function validateRuangan(array $data, ?int $excludeJadwalId = null, ?int $tahunAkademikId = null): ?Ruangan
+    private function validateRuangan(array $data, ?int $excludeJadwalId = null, ?int $tahunAkademikId = null, ?int $excludeKelasId = null): ?Ruangan
     {
         if (empty($data['ruangan_id'])) {
             return null;
@@ -272,6 +297,7 @@ class KelasController extends Controller
                 ->where('jam_mulai', '<', $data['jam_selesai'])
                 ->where('jam_selesai', '>', $data['jam_mulai'])
                 ->when($excludeJadwalId, fn ($query) => $query->whereKeyNot($excludeJadwalId))
+                ->when($excludeKelasId, fn ($query) => $query->where('kelas_id', '!=', $excludeKelasId))
                 ->when($tahunAkademikId, fn ($query) => $query->whereHas('kelas', fn ($kelas) => $kelas->where('tahun_akademik_id', $tahunAkademikId)))
                 ->exists();
 

@@ -12,6 +12,13 @@
             || request()->filled('jadwal_status');
     @endphp
 
+    @if($errors->any())
+    <div class="mb-4 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+        <p class="font-semibold mb-1">Perubahan tidak disimpan:</p>
+        @foreach($errors->all() as $e)<p>{{ $e }}</p>@endforeach
+    </div>
+    @endif
+
     <div class="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p class="text-sm text-siakad-secondary dark:text-gray-400">Kelola data kelas dan jadwal kuliah dalam sistem</p>
         <div class="flex items-center gap-2 flex-shrink-0">
@@ -164,7 +171,8 @@
                         </td>
                         <td class="py-4 px-5">
                             @if($jadwal)
-                            <div class="text-sm">
+                            @foreach($k->jadwal->sortBy('id') as $jadwal)
+                            <div class="text-sm {{ $loop->first ? '' : 'mt-2' }}">
                                 <span class="font-medium text-siakad-dark dark:text-white">{{ $jadwal->hari }}</span>
                                 <span class="block text-xs text-siakad-secondary dark:text-gray-400">{{ \Carbon\Carbon::parse($jadwal->jam_mulai)->format('H:i') }} - {{ \Carbon\Carbon::parse($jadwal->jam_selesai)->format('H:i') }}</span>
                                 @if($jadwal->ruang || $jadwal->ruangan)
@@ -173,6 +181,7 @@
                                 </span>
                                 @endif
                             </div>
+                            @endforeach
                             @else
                             <span class="text-xs text-amber-600 bg-amber-50 dark:bg-amber-900/50 dark:text-amber-400 px-2 py-1 rounded">Belum diatur</span>
                             @endif
@@ -188,10 +197,7 @@
                                     'mata_kuliah_id' => $k->mata_kuliah_id,
                                     'dosen_id' => $k->dosen_id,
                                     'kapasitas' => $k->kapasitas,
-                                    'hari' => $jadwal?->hari,
-                                    'jam_mulai' => $jadwal ? \Carbon\Carbon::parse($jadwal->jam_mulai)->format('H:i') : null,
-                                    'jam_selesai' => $jadwal ? \Carbon\Carbon::parse($jadwal->jam_selesai)->format('H:i') : null,
-                                    'ruangan_id' => $jadwal?->ruangan_id,
+                                    'jadwal' => $k->jadwal->sortBy('id')->values()->map(fn ($j) => ['id' => $j->id, 'hari' => $j->hari, 'jam_mulai' => \Carbon\Carbon::parse($j->jam_mulai)->format('H:i'), 'jam_selesai' => \Carbon\Carbon::parse($j->jam_selesai)->format('H:i'), 'ruangan_id' => $j->ruangan_id]),
                                 ]) }})" class="p-2 text-siakad-secondary hover:text-siakad-primary hover:bg-siakad-primary/10 rounded-lg transition" title="Edit">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                 </button>
@@ -247,13 +253,14 @@
                     <div class="flex-1">
                         <p class="text-xs text-siakad-secondary dark:text-gray-400 mb-1">Jadwal</p>
                         @if($jadwal)
-                            <p class="text-sm font-medium text-siakad-dark dark:text-white">{{ $jadwal->hari }}</p>
-                            <p class="text-xs text-siakad-secondary dark:text-gray-400">{{ \Carbon\Carbon::parse($jadwal->jam_mulai)->format('H:i') }} - {{ \Carbon\Carbon::parse($jadwal->jam_selesai)->format('H:i') }}</p>
+                            @foreach($k->jadwal->sortBy('id') as $j)
+                            <p class="text-sm font-medium text-siakad-dark dark:text-white">{{ $j->hari }} <span class="text-xs font-normal text-siakad-secondary dark:text-gray-400">{{ \Carbon\Carbon::parse($j->jam_mulai)->format('H:i') }} - {{ \Carbon\Carbon::parse($j->jam_selesai)->format('H:i') }} {{ $j->ruangan ? '· '.$j->ruangan : '' }}</span></p>
+                            @endforeach
                         @else
                             <span class="text-xs text-amber-600 dark:text-amber-400">Belum diatur</span>
                         @endif
                     </div>
-                    @if($jadwal && ($jadwal->ruang || $jadwal->ruangan))
+                    @if(false)
                     <div class="flex-1">
                         <p class="text-xs text-siakad-secondary dark:text-gray-400 mb-1">Ruangan</p>
                         <span class="text-sm font-medium text-siakad-primary dark:text-blue-400">
@@ -281,10 +288,7 @@
                     'mata_kuliah_id' => $k->mata_kuliah_id,
                     'dosen_id' => $k->dosen_id,
                     'kapasitas' => $k->kapasitas,
-                    'hari' => $jadwal?->hari,
-                    'jam_mulai' => $jadwal ? \Carbon\Carbon::parse($jadwal->jam_mulai)->format('H:i') : null,
-                    'jam_selesai' => $jadwal ? \Carbon\Carbon::parse($jadwal->jam_selesai)->format('H:i') : null,
-                    'ruangan_id' => $jadwal?->ruangan_id,
+                    'jadwal' => $k->jadwal->sortBy('id')->values()->map(fn ($j) => ['id' => $j->id, 'hari' => $j->hari, 'jam_mulai' => \Carbon\Carbon::parse($j->jam_mulai)->format('H:i'), 'jam_selesai' => \Carbon\Carbon::parse($j->jam_selesai)->format('H:i'), 'ruangan_id' => $j->ruangan_id]),
                 ]) }})" class="flex-1 py-2 text-sm font-medium text-siakad-secondary bg-siakad-light/50 dark:bg-gray-700 dark:text-gray-300 rounded-lg hover:bg-siakad-light hover:text-siakad-primary dark:hover:bg-gray-600 transition text-center">
                     Edit
                 </button>
@@ -440,38 +444,39 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                             Jadwal Kuliah
                         </h4>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-medium text-siakad-dark dark:text-gray-300 mb-2">Hari</label>
-                                <select name="hari" id="editHari" class="input-saas w-full px-4 py-2.5 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white">
-                                    <option value="">Pilih Hari</option>
-                                    <option value="Senin">Senin</option>
-                                    <option value="Selasa">Selasa</option>
-                                    <option value="Rabu">Rabu</option>
-                                    <option value="Kamis">Kamis</option>
-                                    <option value="Jumat">Jumat</option>
-                                    <option value="Sabtu">Sabtu</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-siakad-dark dark:text-gray-300 mb-2">Ruangan</label>
-                                <select name="ruangan_id" id="editRuangan" class="input-saas w-full px-4 py-2.5 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white">
-                                    <option value="">Pilih Ruangan</option>
-                                    @foreach($ruanganList as $ruangan)
-                                        <option value="{{ $ruangan->id }}">{{ $ruangan->kode_ruangan }} — {{ $ruangan->nama_ruangan }} ({{ $ruangan->kapasitas }} orang)</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-4 mt-4">
-                            <div>
-                                <label class="block text-sm font-medium text-siakad-dark dark:text-gray-300 mb-2">Jam Mulai</label>
-                                <input type="time" name="jam_mulai" id="editJamMulai" class="input-saas w-full px-4 py-2.5 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-siakad-dark dark:text-gray-300 mb-2">Jam Selesai</label>
-                                <input type="time" name="jam_selesai" id="editJamSelesai" class="input-saas w-full px-4 py-2.5 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white">
-                            </div>
+                        <div x-data="{ rows: [] }" @set-jadwal.window="rows = $event.detail.length ? $event.detail : [{ id: '', hari: '', jam_mulai: '', jam_selesai: '', ruangan_id: '' }]">
+                            <template x-for="(row, i) in rows" :key="i">
+                                <div class="p-3 mb-3 rounded-lg border border-siakad-light dark:border-gray-700">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-xs font-semibold text-siakad-secondary" x-text="'Jadwal ke-' + (i + 1)"></span>
+                                        <button type="button" x-show="rows.length > 1"
+                                                @click="if (!row.id || confirm('Hapus jadwal ini? Pertemuan/presensi pada jadwal ini ikut terhapus saat disimpan.')) rows.splice(i, 1)"
+                                                class="text-xs text-red-600 hover:underline">Hapus</button>
+                                    </div>
+                                    <input type="hidden" :name="'jadwal[' + i + '][id]'" :value="row.id">
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <select :name="'jadwal[' + i + '][hari]'" x-model="row.hari" class="input-saas w-full px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white">
+                                            <option value="">Pilih Hari</option>
+                                        <option value="Senin">Senin</option>
+                                        <option value="Selasa">Selasa</option>
+                                        <option value="Rabu">Rabu</option>
+                                        <option value="Kamis">Kamis</option>
+                                        <option value="Jumat">Jumat</option>
+                                        <option value="Sabtu">Sabtu</option>
+                                        </select>
+                                        <select :name="'jadwal[' + i + '][ruangan_id]'" x-model="row.ruangan_id" class="input-saas w-full px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white">
+                                            <option value="">Pilih Ruangan</option>
+                                            @foreach($ruanganList as $ruangan)
+                                            <option value="{{ $ruangan->id }}">{{ $ruangan->kode_ruangan }} — {{ $ruangan->nama_ruangan }} ({{ $ruangan->kapasitas }} orang)</option>
+                                            @endforeach
+                                        </select>
+                                        <input type="time" :name="'jadwal[' + i + '][jam_mulai]'" x-model="row.jam_mulai" class="input-saas w-full px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white">
+                                        <input type="time" :name="'jadwal[' + i + '][jam_selesai]'" x-model="row.jam_selesai" class="input-saas w-full px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white">
+                                    </div>
+                                </div>
+                            </template>
+                            <button type="button" @click="rows.push({ id: '', hari: '', jam_mulai: '', jam_selesai: '', ruangan_id: '' })"
+                                    class="text-sm font-medium text-siakad-primary hover:underline">+ Tambah hari/jam</button>
                         </div>
                     </div>
                 </div>
@@ -490,10 +495,7 @@
             document.getElementById('editMK').value = data.mata_kuliah_id;
             document.getElementById('editDosen').value = data.dosen_id;
             document.getElementById('editKapasitas').value = data.kapasitas;
-            document.getElementById('editHari').value = data.hari || '';
-            document.getElementById('editJamMulai').value = data.jam_mulai || '';
-            document.getElementById('editJamSelesai').value = data.jam_selesai || '';
-            document.getElementById('editRuangan').value = data.ruangan_id || '';
+            window.dispatchEvent(new CustomEvent('set-jadwal', { detail: (data.jadwal || []).map(j => ({ ...j, ruangan_id: j.ruangan_id ? String(j.ruangan_id) : '' })) }));
             document.getElementById('editModal').classList.remove('hidden');
         }
     </script>
