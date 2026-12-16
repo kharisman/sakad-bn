@@ -44,6 +44,23 @@
          }"
          @keydown.escape.window="modal = null">
 
+    {{-- ================= Materi lengkap ================= --}}
+    <section class="mb-8">
+        <div class="mb-3 flex items-center justify-between gap-3">
+            <h3 class="text-lg font-semibold text-siakad-dark dark:text-white">Materi Lengkap</h3>
+            @if($bisaMengisi)
+                <button type="button" @click="tambahMateri('')" class="text-sm text-siakad-primary font-medium hover:underline">+ Materi Lengkap</button>
+            @endif
+        </div>
+        <div class="{{ $card }} divide-y divide-gray-100 dark:divide-gray-700">
+            @forelse($materiLengkap as $k)
+                {!! $renderKonten($k) !!}
+            @empty
+                <p class="p-4 text-sm text-siakad-secondary dark:text-gray-400">Belum ada materi lengkap (modul/buku ajar PDF utuh atau tulisan).</p>
+            @endforelse
+        </div>
+    </section>
+
     {{-- ================= Pertemuan (accordion) ================= --}}
     <section class="mb-8">
         <div class="mb-3 flex items-center justify-between gap-3">
@@ -130,23 +147,6 @@
                 </div>
             @empty
                 <div class="p-6 {{ $card }} text-sm text-siakad-secondary dark:text-gray-400">Belum ada pertemuan atau topik.</div>
-            @endforelse
-        </div>
-    </section>
-
-    {{-- ================= Materi lengkap ================= --}}
-    <section class="mb-8">
-        <div class="mb-3 flex items-center justify-between gap-3">
-            <h3 class="text-lg font-semibold text-siakad-dark dark:text-white">Materi Lengkap</h3>
-            @if($bisaMengisi)
-                <button type="button" @click="tambahMateri('')" class="text-sm text-siakad-primary font-medium hover:underline">+ Materi Lengkap</button>
-            @endif
-        </div>
-        <div class="{{ $card }} divide-y divide-gray-100 dark:divide-gray-700">
-            @forelse($materiLengkap as $k)
-                {!! $renderKonten($k) !!}
-            @empty
-                <p class="p-4 text-sm text-siakad-secondary dark:text-gray-400">Belum ada materi lengkap (modul/buku ajar PDF utuh atau tulisan).</p>
             @endforelse
         </div>
     </section>
