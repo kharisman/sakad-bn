@@ -13,78 +13,79 @@
             || request()->filled('jadwal_status');
     @endphp
 
-    <div class="mb-6 flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
-        <div>
-            <p class="text-sm text-siakad-secondary dark:text-gray-400">Kelola data kelas dan jadwal kuliah dalam sistem</p>
+    <div class="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <p class="text-sm text-siakad-secondary dark:text-gray-400">Kelola data kelas dan jadwal kuliah dalam sistem</p>
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <a href="{{ route('admin.kelas.generate') }}" class="btn-ghost-saas px-4 py-2.5 rounded-lg text-sm font-medium border border-siakad-light dark:border-gray-700 dark:text-white flex-shrink-0">
+                Generate Kelas
+            </a>
+            <button onclick="document.getElementById('createModal').classList.remove('hidden')" class="btn-primary-saas px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                Tambah Kelas
+            </button>
         </div>
-        <div class="flex flex-col lg:flex-row lg:items-start gap-3 w-full xl:w-auto">
-            <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 flex-1">
-                @if(request('sort')) <input type="hidden" name="sort" value="{{ request('sort') }}"> @endif
-                @if(request('order')) <input type="hidden" name="order" value="{{ request('order') }}"> @endif
+    </div>
 
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari Kelas / MK / Dosen..." class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
+    <div class="mb-6 flex flex-col lg:flex-row lg:items-start gap-3">
+        <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 flex-1">
+            @if(request('sort')) <input type="hidden" name="sort" value="{{ request('sort') }}"> @endif
+            @if(request('order')) <input type="hidden" name="order" value="{{ request('order') }}"> @endif
 
-                <select name="tahun_akademik_id" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
-                    <option value="">Semua Tahun</option>
-                    @foreach($tahunAkademik as $ta)
-                    <option value="{{ $ta->id }}" {{ (string) request('tahun_akademik_id') === (string) $ta->id ? 'selected' : '' }}>
-                        {{ $ta->tahun }} {{ $ta->semester }}
-                    </option>
-                    @endforeach
-                </select>
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari Kelas / MK / Dosen..." class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
 
-                <select name="prodi_id" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
-                    <option value="">Semua Prodi</option>
-                    @foreach($prodiList as $prodi)
-                    <option value="{{ $prodi->id }}" {{ (string) request('prodi_id') === (string) $prodi->id ? 'selected' : '' }}>
-                        {{ $prodi->nama }}
-                    </option>
-                    @endforeach
-                </select>
+            <select name="tahun_akademik_id" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
+                <option value="">Semua Tahun</option>
+                @foreach($tahunAkademik as $ta)
+                <option value="{{ $ta->id }}" {{ (string) request('tahun_akademik_id') === (string) $ta->id ? 'selected' : '' }}>
+                    {{ $ta->tahun }} {{ $ta->semester }}
+                </option>
+                @endforeach
+            </select>
 
-                <select name="semester" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
-                    <option value="">Semua Semester</option>
-                    @for($semester = 1; $semester <= 14; $semester++)
-                    <option value="{{ $semester }}" {{ (string) request('semester') === (string) $semester ? 'selected' : '' }}>Semester {{ $semester }}</option>
-                    @endfor
-                </select>
+            <select name="prodi_id" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
+                <option value="">Semua Prodi</option>
+                @foreach($prodiList as $prodi)
+                <option value="{{ $prodi->id }}" {{ (string) request('prodi_id') === (string) $prodi->id ? 'selected' : '' }}>
+                    {{ $prodi->nama }}
+                </option>
+                @endforeach
+            </select>
 
-                <select name="dosen_id" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
-                    <option value="">Semua Dosen</option>
-                    @foreach($dosen as $d)
-                    <option value="{{ $d->id }}" {{ (string) request('dosen_id') === (string) $d->id ? 'selected' : '' }}>
-                        {{ $d->user?->name ?? ($d->nidn ? 'NIDN ' . $d->nidn : 'Dosen #' . $d->id) }}
-                    </option>
-                    @endforeach
-                </select>
+            <select name="semester" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
+                <option value="">Semua Semester</option>
+                @for($semester = 1; $semester <= 14; $semester++)
+                <option value="{{ $semester }}" {{ (string) request('semester') === (string) $semester ? 'selected' : '' }}>Semester {{ $semester }}</option>
+                @endfor
+            </select>
 
-                <select name="hari" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
-                    <option value="">Semua Hari</option>
-                    @foreach(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'] as $hari)
-                    <option value="{{ $hari }}" {{ request('hari') === $hari ? 'selected' : '' }}>{{ $hari }}</option>
-                    @endforeach
-                </select>
+            <select name="dosen_id" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
+                <option value="">Semua Dosen</option>
+                @foreach($dosen as $d)
+                <option value="{{ $d->id }}" {{ (string) request('dosen_id') === (string) $d->id ? 'selected' : '' }}>
+                    {{ $d->user?->name ?? ($d->nidn ? 'NIDN ' . $d->nidn : 'Dosen #' . $d->id) }}
+                </option>
+                @endforeach
+            </select>
 
-                <select name="jadwal_status" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
-                    <option value="">Semua Jadwal</option>
-                    <option value="terjadwal" {{ request('jadwal_status') === 'terjadwal' ? 'selected' : '' }}>Sudah Dijadwalkan</option>
-                    <option value="belum" {{ request('jadwal_status') === 'belum' ? 'selected' : '' }}>Belum Dijadwalkan</option>
-                </select>
-            </form>
-            <div class="flex items-center gap-2 lg:flex-shrink-0">
-                @if($hasFilters)
-                <a href="{{ route('admin.kelas.index') }}" class="btn-ghost-saas px-4 py-2.5 rounded-lg text-sm font-medium border border-siakad-light dark:border-gray-700 dark:text-white">
-                    Reset
-                </a>
-                @endif
-                <a href="{{ route('admin.kelas.generate') }}" class="btn-ghost-saas px-4 py-2.5 rounded-lg text-sm font-medium border border-siakad-light dark:border-gray-700 dark:text-white flex-shrink-0">
-                    Generate Kelas
-                </a>
-                <button onclick="document.getElementById('createModal').classList.remove('hidden')" class="btn-primary-saas px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 flex-shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
-                    Tambah Kelas
-                </button>
-            </div>
+            <select name="hari" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
+                <option value="">Semua Hari</option>
+                @foreach(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'] as $hari)
+                <option value="{{ $hari }}" {{ request('hari') === $hari ? 'selected' : '' }}>{{ $hari }}</option>
+                @endforeach
+            </select>
+
+            <select name="jadwal_status" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
+                <option value="">Semua Jadwal</option>
+                <option value="terjadwal" {{ request('jadwal_status') === 'terjadwal' ? 'selected' : '' }}>Sudah Dijadwalkan</option>
+                <option value="belum" {{ request('jadwal_status') === 'belum' ? 'selected' : '' }}>Belum Dijadwalkan</option>
+            </select>
+        </form>
+        <div class="flex-shrink-0">
+            @if($hasFilters)
+            <a href="{{ route('admin.kelas.index') }}" class="btn-ghost-saas px-4 py-2.5 rounded-lg text-sm font-medium border border-siakad-light dark:border-gray-700 dark:text-white">
+                Reset
+            </a>
+            @endif
         </div>
     </div>
 
