@@ -4,53 +4,104 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Dosen;
+use App\Models\Kelas;
+use App\Models\Mahasiswa;
+use App\Models\MataKuliah;
+use App\Models\Prodi;
 use App\Models\TahunAkademik;
-use App\Services\KelasGeneratorService;
+use App\Services\KrsService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
+/**
+ * Tambah Kelas Massal: BAAK memilih prodi + angkatan, mencentang mata kuliah yang dibuka,
+ * lalu membuat kelasnya sekaligus (satu dosen, nama kelas, kapasitas untuk semua).
+ */
 class KelasGenerateController extends Controller
 {
-    public function __construct(protected KelasGeneratorService $generator) {}
+    public function __construct(protected KrsService $krsService) {}
 
-    public function create()
+    public function create(Request $request)
     {
         $ta = TahunAkademik::where('is_active', true)->first();
         if (!$ta) {
             return redirect()->route('admin.kelas.index')->with('error', 'Belum ada tahun akademik aktif.');
         }
 
-        $plan = $this->generator->plan($ta);
-        $dosen = Dosen::with('user')->get()->sortBy(fn ($d) => $d->user->name ?? '');
+        $prodiList = Prodi::orderBy('nama')->get();
+        $prodiId = (int) $request->query('prodi_id');
+        $angkatanList = $prodiId
+            ? Mahasiswa::where('prodi_id', $prodiId)->where('status', 'aktif')
+                ->selectRaw('angkatan, COUNT(*) as jumlah')->groupBy('angkatan')->orderByDesc('angkatan')->get()
+            : collect();
+        $angkatan = (int) $request->query('angkatan');
+        $jumlahMhs = (int) ($angkatanList->firstWhere('angkatan', $angkatan)->jumlah ?? 0);
 
-        return view('admin.kelas.generate', compact('ta', 'plan', 'dosen'));
+        $semesterOtomatis = $angkatan ? $this->krsService->getSemesterBerjalan(tap(new Mahasiswa(), fn ($m) => $m->angkatan = $angkatan), $ta) : null;
+        $semester = (int) ($request->query('semester') ?: $semesterOtomatis);
+
+        $mataKuliah = collect();
+        $sudahAda = [];
+        if ($prodiId && $semester) {
+            $mataKuliah = MataKuliah::where('prodi_id', $prodiId)->where('semester', $semester)->orderBy('kode_mk')->get();
+            $sudahAda = Kelas::whereIn('mata_kuliah_id', $mataKuliah->pluck('id'))
+                ->where('tahun_akademik_id', $ta->id)
+                ->get()->groupBy('mata_kuliah_id')
+                ->map(fn ($k) => $k->pluck('nama_kelas')->implode(', '))
+                ->all();
+        }
+
+        $dosen = Dosen::with('user')->whereHas('user')->get()->sortBy(fn ($d) => $d->user->name ?? '');
+
+        return view('admin.kelas.generate', compact(
+            'ta', 'prodiList', 'prodiId', 'angkatanList', 'angkatan', 'jumlahMhs',
+            'semester', 'semesterOtomatis', 'mataKuliah', 'sudahAda', 'dosen'
+        ));
     }
 
     public function store(Request $request)
     {
         $ta = TahunAkademik::where('is_active', true)->firstOrFail();
 
-        $validated = $request->validate([
+        $data = $request->validate([
+            'prodi_id' => 'required|exists:prodi,id',
+            'mk' => 'required|array|min:1',
+            'mk.*' => ['integer', Rule::exists('mata_kuliah', 'id')->where('prodi_id', $request->input('prodi_id'))],
+            'dosen_id' => 'required|exists:dosen,id',
             'nama_kelas' => 'required|string|max:10',
-            'dosen' => 'required|array',
-            'dosen.*' => 'nullable|exists:dosen,id',
-            'mk' => 'nullable|array',
-            'mk.*' => 'integer',
+            'kapasitas' => 'required|integer|min:1|max:1000',
+        ], [
+            'mk.required' => 'Centang minimal satu mata kuliah.',
+            'dosen_id.required' => 'Pilih dosen.',
         ]);
 
-        $dosen = array_filter(array_map('intval', $validated['dosen']));
-        if (!$dosen) {
-            return back()->withInput()->with('error', 'Pilih dosen default minimal untuk satu prodi.');
+        $dibuat = 0;
+        $dilewati = 0;
+        DB::transaction(function () use ($data, $ta, &$dibuat, &$dilewati) {
+            foreach (array_unique($data['mk']) as $mkId) {
+                $ada = Kelas::where('mata_kuliah_id', $mkId)->where('tahun_akademik_id', $ta->id)
+                    ->where('nama_kelas', $data['nama_kelas'])->exists();
+                if ($ada) {
+                    $dilewati++;
+                    continue;
+                }
+                Kelas::create([
+                    'mata_kuliah_id' => $mkId,
+                    'dosen_id' => $data['dosen_id'],
+                    'tahun_akademik_id' => $ta->id,
+                    'nama_kelas' => $data['nama_kelas'],
+                    'kapasitas' => $data['kapasitas'],
+                ]);
+                $dibuat++;
+            }
+        });
+
+        $pesan = "{$dibuat} kelas dibuat.";
+        if ($dilewati) {
+            $pesan .= " {$dilewati} dilewati karena kelas {$data['nama_kelas']} sudah ada.";
         }
 
-        $mk = $validated['mk'] ?? [];
-        if (!$mk) {
-            return back()->withInput()->with('error', 'Centang minimal satu mata kuliah yang dibuka.');
-        }
-
-        $jumlah = $this->generator->generate($ta, $dosen, $validated['nama_kelas'], $mk);
-
-        return redirect()
-            ->route('admin.kelas.index', ['tahun_akademik_id' => $ta->id])
-            ->with('success', "{$jumlah} kelas dibuat untuk {$ta->tahun} {$ta->semester}. Dosen dan kapasitas bisa diubah per kelas.");
+        return back()->with('success', $pesan);
     }
 }
