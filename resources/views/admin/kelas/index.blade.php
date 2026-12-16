@@ -470,8 +470,42 @@
                                             <option value="{{ $ruangan->id }}">{{ $ruangan->kode_ruangan }} — {{ $ruangan->nama_ruangan }} ({{ $ruangan->kapasitas }} orang)</option>
                                             @endforeach
                                         </select>
-                                        <input type="time" :name="'jadwal[' + i + '][jam_mulai]'" x-model="row.jam_mulai" class="input-saas w-full px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white">
-                                        <input type="time" :name="'jadwal[' + i + '][jam_selesai]'" x-model="row.jam_selesai" class="input-saas w-full px-3 py-2 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white">
+                                        <div>
+                                            <label class="block text-xs text-siakad-secondary mb-1">Jam mulai</label>
+                                            <input type="hidden" :name="'jadwal[' + i + '][jam_mulai]'" :value="row.jam_mulai">
+                                            <div class="flex items-center gap-1">
+                                                <select class="input-saas w-full px-2 py-2 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white" @change="row.jam_mulai = $event.target.value ? $event.target.value + ':' + ((row.jam_mulai || '').split(':')[1] || '00') : ''">
+                                                    <option value="">Jam</option>
+                                                    @for($h = 0; $h < 24; $h++)
+                                                    <option value="{{ sprintf('%02d', $h) }}" :selected="(row.jam_mulai || '').split(':')[0] === '{{ sprintf('%02d', $h) }}'">{{ sprintf('%02d', $h) }}</option>
+                                                    @endfor
+                                                </select>
+                                                <span>:</span>
+                                                <select class="input-saas w-full px-2 py-2 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white" @change="row.jam_mulai = ((row.jam_mulai || '').split(':')[0] || '07') + ':' + $event.target.value">
+                                                    @for($m = 0; $m < 60; $m += 5)
+                                                    <option value="{{ sprintf('%02d', $m) }}" :selected="((row.jam_mulai || '').split(':')[1] || '00') === '{{ sprintf('%02d', $m) }}'">{{ sprintf('%02d', $m) }}</option>
+                                                    @endfor
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs text-siakad-secondary mb-1">Jam selesai</label>
+                                            <input type="hidden" :name="'jadwal[' + i + '][jam_selesai]'" :value="row.jam_selesai">
+                                            <div class="flex items-center gap-1">
+                                                <select class="input-saas w-full px-2 py-2 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white" @change="row.jam_selesai = $event.target.value ? $event.target.value + ':' + ((row.jam_selesai || '').split(':')[1] || '00') : ''">
+                                                    <option value="">Jam</option>
+                                                    @for($h = 0; $h < 24; $h++)
+                                                    <option value="{{ sprintf('%02d', $h) }}" :selected="(row.jam_selesai || '').split(':')[0] === '{{ sprintf('%02d', $h) }}'">{{ sprintf('%02d', $h) }}</option>
+                                                    @endfor
+                                                </select>
+                                                <span>:</span>
+                                                <select class="input-saas w-full px-2 py-2 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white" @change="row.jam_selesai = ((row.jam_selesai || '').split(':')[0] || '07') + ':' + $event.target.value">
+                                                    @for($m = 0; $m < 60; $m += 5)
+                                                    <option value="{{ sprintf('%02d', $m) }}" :selected="((row.jam_selesai || '').split(':')[1] || '00') === '{{ sprintf('%02d', $m) }}'">{{ sprintf('%02d', $m) }}</option>
+                                                    @endfor
+                                                </select>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </template>
