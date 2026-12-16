@@ -63,12 +63,7 @@
 
     {{-- ================= Pertemuan (accordion) ================= --}}
     <section class="mb-8">
-        <div class="mb-3 flex items-center justify-between gap-3">
-            <h3 class="text-lg font-semibold text-siakad-dark dark:text-white">Pertemuan</h3>
-            @if($bisaMengisi)
-                <button type="button" @click="tambahTopik({{ $nextPertemuan <= 32 ? $nextPertemuan : 'null' }})" class="{{ $btn }}">+ Tambah Topik</button>
-            @endif
-        </div>
+        <h3 class="mb-3 text-lg font-semibold text-siakad-dark dark:text-white">Pertemuan</h3>
 
         <div class="space-y-3">
             @forelse($pertemuan as $no => $daftarTopik)
