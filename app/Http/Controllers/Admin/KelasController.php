@@ -27,8 +27,10 @@ class KelasController extends Controller
     {
         $query = Kelas::with(['mataKuliah.prodi', 'dosen.user', 'dosen.prodi', 'jadwal.ruang', 'tahunAkademik']);
 
-        if ($request->filled('tahun_akademik_id')) {
-            $query->where('tahun_akademik_id', $request->tahun_akademik_id);
+        // Periode dipilih dulu: tanpa pilihan = tahun akademik aktif; 'semua' = semua periode.
+        $periode = $request->query('tahun_akademik_id') ?: (string) (TahunAkademik::where('is_active', true)->value('id') ?? 'semua');
+        if ($periode !== 'semua') {
+            $query->where('tahun_akademik_id', $periode);
         }
 
         if ($request->filled('prodi_id')) {
@@ -112,7 +114,7 @@ class KelasController extends Controller
 
         $ruanganList = Ruangan::active()->orderBy('kode_ruangan')->get();
 
-        return view('admin.kelas.index', compact('kelas', 'mataKuliah', 'dosen', 'tahunAkademik', 'prodiList', 'ruanganList'));
+        return view('admin.kelas.index', compact('kelas', 'mataKuliah', 'dosen', 'tahunAkademik', 'prodiList', 'ruanganList', 'periode'));
     }
 
     public function store(Request $request)

@@ -5,7 +5,6 @@
 
     @php
         $hasFilters = request()->filled('search')
-            || request()->filled('tahun_akademik_id')
             || request()->filled('prodi_id')
             || request()->filled('semester')
             || request()->filled('dosen_id')
@@ -31,16 +30,16 @@
             @if(request('sort')) <input type="hidden" name="sort" value="{{ request('sort') }}"> @endif
             @if(request('order')) <input type="hidden" name="order" value="{{ request('order') }}"> @endif
 
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari Kelas / MK / Dosen..." class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
-
-            <select name="tahun_akademik_id" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
-                <option value="">Semua Tahun</option>
+            <select name="tahun_akademik_id" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full font-semibold dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
                 @foreach($tahunAkademik as $ta)
-                <option value="{{ $ta->id }}" {{ (string) request('tahun_akademik_id') === (string) $ta->id ? 'selected' : '' }}>
-                    {{ $ta->tahun }} {{ $ta->semester }}
+                <option value="{{ $ta->id }}" {{ (string) $periode === (string) $ta->id ? 'selected' : '' }}>
+                    Periode {{ $ta->tahun }} {{ ucfirst($ta->semester) }}{{ $ta->is_active ? ' (aktif)' : '' }}
                 </option>
                 @endforeach
+                <option value="semua" {{ $periode === 'semua' ? 'selected' : '' }}>Semua Periode</option>
             </select>
+
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari Kelas / MK / Dosen..." class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
 
             <select name="prodi_id" onchange="this.form.submit()" class="input-saas px-4 py-2.5 text-sm w-full dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
                 <option value="">Semua Prodi</option>
