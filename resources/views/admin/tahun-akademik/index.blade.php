@@ -75,7 +75,7 @@
                                     @endif
                                 </div>
                                 @else
-                                <span class="text-xs text-siakad-secondary">View only</span>
+                                <span class="text-xs text-siakad-secondary">Hanya lihat</span>
                                 @endif
                             </td>
                         </tr>

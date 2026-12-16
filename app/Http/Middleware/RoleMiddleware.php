@@ -30,6 +30,7 @@ class RoleMiddleware
         // Check if user has the required role
         $hasAccess = match ($role) {
             'admin' => in_array($userRole, ['superadmin', 'admin'], true),
+            // Hanya lihat untuk BAAK (PMB, Tahun Akademik).
             'pmb_viewer' => in_array($userRole, ['superadmin', 'admin', 'baak'], true),
             'academic_admin' => in_array($userRole, ['superadmin', 'baak'], true),
             'academic_manager' => in_array($userRole, ['superadmin', 'kaprodi', 'baak'], true),
