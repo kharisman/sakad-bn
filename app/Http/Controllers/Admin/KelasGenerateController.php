@@ -33,6 +33,8 @@ class KelasGenerateController extends Controller
             'nama_kelas' => 'required|string|max:10',
             'dosen' => 'required|array',
             'dosen.*' => 'nullable|exists:dosen,id',
+            'mk' => 'nullable|array',
+            'mk.*' => 'integer',
         ]);
 
         $dosen = array_filter(array_map('intval', $validated['dosen']));
@@ -40,7 +42,12 @@ class KelasGenerateController extends Controller
             return back()->withInput()->with('error', 'Pilih dosen default minimal untuk satu prodi.');
         }
 
-        $jumlah = $this->generator->generate($ta, $dosen, $validated['nama_kelas']);
+        $mk = $validated['mk'] ?? [];
+        if (!$mk) {
+            return back()->withInput()->with('error', 'Centang minimal satu mata kuliah yang dibuka.');
+        }
+
+        $jumlah = $this->generator->generate($ta, $dosen, $validated['nama_kelas'], $mk);
 
         return redirect()
             ->route('admin.kelas.index', ['tahun_akademik_id' => $ta->id])

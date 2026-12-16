@@ -116,7 +116,7 @@
 
     @if(!empty($autoSync['missing']))
     <div class="mb-6 p-4 bg-amber-100 border border-amber-300 text-amber-800 rounded-lg">
-        <p class="font-semibold mb-1">Beberapa mata kuliah semester ini belum memiliki kelas tersedia.</p>
+        <p class="font-semibold mb-1">Beberapa mata kuliah semester ini kelasnya sudah penuh. Hubungi BAAK.</p>
         <p class="text-sm">{{ implode(', ', $autoSync['missing']) }}</p>
     </div>
     @endif

@@ -37,9 +37,8 @@ class KelasGeneratorService
                 continue;
             }
 
-            $perSemester = $mhs->groupBy(fn ($m) => $this->krsService->getSemesterBerjalan($m, $ta))
-                ->map->count()
-                ->sortKeys();
+            $kelompok = $mhs->groupBy(fn ($m) => $this->krsService->getSemesterBerjalan($m, $ta))->sortKeys();
+            $perSemester = $kelompok->map->count();
 
             $groups = [];
             $tanpaMk = [];
@@ -63,6 +62,7 @@ class KelasGeneratorService
                 $groups[] = [
                     'semester' => (int) $semester,
                     'jumlah_mahasiswa' => $jumlah,
+                    'angkatan' => $kelompok[$semester]->pluck('angkatan')->unique()->sort()->values()->all(),
                     'kapasitas' => max($default, $jumlah),
                     'mk_baru' => $mkList->reject(fn ($mk) => in_array($mk->id, $sudahAda))->values(),
                     'mk_ada' => $mkList->filter(fn ($mk) => in_array($mk->id, $sudahAda))->values(),
@@ -77,13 +77,15 @@ class KelasGeneratorService
 
     /**
      * @param array<int,int> $dosenPerProdi prodi_id => dosen_id
+     * @param int[]|null $mkDipilih hanya mata kuliah ini yang dibuka (null = semua)
      * @return int jumlah kelas dibuat
      */
-    public function generate(TahunAkademik $ta, array $dosenPerProdi, string $namaKelas = 'A'): int
+    public function generate(TahunAkademik $ta, array $dosenPerProdi, string $namaKelas = 'A', ?array $mkDipilih = null): int
     {
         $plan = $this->plan($ta);
+        $mkDipilih = $mkDipilih === null ? null : array_map('intval', $mkDipilih);
 
-        return DB::transaction(function () use ($plan, $ta, $dosenPerProdi, $namaKelas) {
+        return DB::transaction(function () use ($plan, $ta, $dosenPerProdi, $namaKelas, $mkDipilih) {
             $dibuat = 0;
             foreach ($plan as $p) {
                 $dosenId = $dosenPerProdi[$p['prodi']->id] ?? null;
@@ -92,6 +94,9 @@ class KelasGeneratorService
                 }
                 foreach ($p['groups'] as $g) {
                     foreach ($g['mk_baru'] as $mk) {
+                        if ($mkDipilih !== null && !in_array((int) $mk->id, $mkDipilih, true)) {
+                            continue;
+                        }
                         Kelas::create([
                             'mata_kuliah_id' => $mk->id,
                             'dosen_id' => $dosenId,

@@ -74,9 +74,10 @@ class KrsService
 
             $targetKelas = collect();
             $missing = [];
+            $sudahDiambil = $krs->krsDetail()->pluck('kelas_id')->all();
 
             foreach ($mataKuliah as $mk) {
-                $kelas = Kelas::withCount('krsDetail')
+                $daftarKelas = Kelas::withCount('krsDetail')
                     ->where('mata_kuliah_id', $mk->id)
                     ->where(function ($q) use ($krs) {
                         $q->where('tahun_akademik_id', $krs->tahun_akademik_id)
@@ -84,13 +85,21 @@ class KrsService
                     })
                     ->orderByRaw('tahun_akademik_id IS NULL')
                     ->orderBy('nama_kelas')
-                    ->get()
-                    ->first(fn($kelas) => $kelas->krs_detail_count < $kelas->kapasitas);
+                    ->get();
+
+                // Tidak ada kelas = mata kuliah tidak dibuka BAAK semester ini: lewati tanpa peringatan.
+                if ($daftarKelas->isEmpty()) {
+                    continue;
+                }
+
+                // Pertahankan kelas yang sudah diambil (walau kini penuh), selain itu kelas pertama yang masih ada kursi.
+                $kelas = $daftarKelas->first(fn($kelas) => in_array((int) $kelas->id, array_map('intval', $sudahDiambil), true))
+                    ?? $daftarKelas->first(fn($kelas) => $kelas->krs_detail_count < $kelas->kapasitas);
 
                 if ($kelas) {
                     $targetKelas->push($kelas);
                 } else {
-                    $missing[] = $mk->kode_mk . ' - ' . $mk->nama_mk;
+                    $missing[] = $mk->kode_mk . ' - ' . $mk->nama_mk . ' (kelas penuh)';
                 }
             }
 
