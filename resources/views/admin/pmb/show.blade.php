@@ -1,4 +1,5 @@
 <x-app-layout>
+    @php $bolehUbah = in_array(auth()->user()->effectiveRole(), ['superadmin', 'admin'], true); @endphp
     <x-slot name="header">
         Detail PMB
     </x-slot>
@@ -71,6 +72,7 @@
                                     <td class="py-3 pr-4 text-sm">{{ ucfirst($berkas->status_verifikasi) }}<div class="text-xs text-siakad-secondary dark:text-gray-400">{{ $berkas->catatan }}</div></td>
                                     <td class="py-3 pr-4 text-sm"><a class="text-blue-600 hover:underline" href="{{ route('admin.pmb.berkas.file', $berkas) }}" target="_blank">Lihat</a></td>
                                     <td class="py-3 text-sm">
+                                        @if($bolehUbah)
                                         <form method="POST" action="{{ route('admin.pmb.berkas.update', $berkas) }}" class="flex flex-col md:flex-row gap-2">
                                             @csrf
                                             @method('PATCH')
@@ -82,6 +84,7 @@
                                             <input name="catatan" value="{{ $berkas->catatan }}" placeholder="Catatan" class="input-saas px-3 py-2 text-sm">
                                             <button class="btn-primary-saas px-3 py-2 rounded-lg text-sm">Simpan</button>
                                         </form>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty
@@ -96,6 +99,7 @@
         <div class="space-y-6">
             <div class="card-saas p-5 dark:bg-gray-800">
                 <h3 class="font-semibold text-siakad-dark dark:text-white mb-4">Status Pendaftaran</h3>
+                @if($bolehUbah)
                 <form method="POST" action="{{ route('admin.pmb.status.update', $pendaftar) }}" class="space-y-3">
                     @csrf
                     @method('PATCH')
@@ -106,6 +110,9 @@
                     </select>
                     <button class="btn-primary-saas px-4 py-2 rounded-lg text-sm font-medium w-full">Update Status</button>
                 </form>
+                @else
+                <p class="text-sm font-medium dark:text-white">{{ $statusOptions[$pendaftar->status] ?? ucfirst((string) $pendaftar->status) }}</p>
+                @endif
             </div>
 
             <div class="card-saas p-5 dark:bg-gray-800">
@@ -120,6 +127,7 @@
                             <a class="text-blue-600 hover:underline" href="{{ route('admin.pmb.pembayaran.bukti', $pendaftar->pembayaran) }}" target="_blank">Lihat bukti bayar</a>
                         @endif
                     </div>
+                    @if($bolehUbah)
                     <form method="POST" action="{{ route('admin.pmb.pembayaran.update', $pendaftar->pembayaran) }}" class="space-y-3">
                         @csrf
                         @method('PATCH')
@@ -130,6 +138,7 @@
                         </select>
                         <button class="btn-primary-saas px-4 py-2 rounded-lg text-sm font-medium w-full">Update Pembayaran</button>
                     </form>
+                    @endif
                 @else
                     <p class="text-sm text-siakad-secondary dark:text-gray-400">Pembayaran belum dikirim.</p>
                 @endif
@@ -137,6 +146,7 @@
 
             <div class="card-saas p-5 dark:bg-gray-800">
                 <h3 class="font-semibold text-siakad-dark dark:text-white mb-4">Seleksi</h3>
+                @if($bolehUbah)
                 <form method="POST" action="{{ route('admin.pmb.seleksi.store', $pendaftar) }}" class="space-y-3">
                     @csrf
                     <div>
@@ -161,6 +171,14 @@
                     </div>
                     <button class="btn-primary-saas px-4 py-2 rounded-lg text-sm font-medium w-full">Simpan Seleksi</button>
                 </form>
+                @else
+                <div class="text-sm space-y-1 dark:text-gray-300">
+                    <p>Nilai ujian: {{ $pendaftar->seleksi?->nilai_ujian ?? '-' }}</p>
+                    <p>Hasil: {{ $pendaftar->seleksi?->hasil ? ucwords(str_replace('_', ' ', $pendaftar->seleksi->hasil)) : '-' }}</p>
+                    <p>Pengumuman: {{ optional($pendaftar->seleksi?->tanggal_pengumuman)->format('d M Y') ?? '-' }}</p>
+                    @if($pendaftar->seleksi?->catatan)<p>Catatan: {{ $pendaftar->seleksi->catatan }}</p>@endif
+                </div>
+                @endif
             </div>
         </div>
     </div>

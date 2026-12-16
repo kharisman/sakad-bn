@@ -1,4 +1,5 @@
 <x-app-layout>
+    @php $bolehUbah = in_array(auth()->user()->effectiveRole(), ['superadmin', 'admin'], true); @endphp
     <x-slot name="header">
         Gelombang PMB
     </x-slot>
@@ -16,11 +17,12 @@
     @endif
 
     <div class="mb-6 flex items-center justify-between gap-4">
-        <p class="text-sm text-siakad-secondary dark:text-gray-400">Atur waktu pembukaan, tahun akademik tujuan, biaya, dan status PMB.</p>
+        <p class="text-sm text-siakad-secondary dark:text-gray-400">{{ $bolehUbah ? 'Atur waktu pembukaan, tahun akademik tujuan, biaya, dan status PMB.' : 'Daftar periode/gelombang PMB (hanya lihat).' }}</p>
         <a href="{{ route('admin.pmb.index') }}" class="btn-ghost-saas px-4 py-2 rounded-lg text-sm font-medium">Pendaftar</a>
     </div>
 
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        @if($bolehUbah)
         <div class="card-saas p-5 dark:bg-gray-800">
             <h3 class="font-semibold text-siakad-dark dark:text-white mb-4">Tambah Gelombang</h3>
             <form method="POST" action="{{ route('admin.pmb.gelombang.store') }}" class="space-y-3">
@@ -29,8 +31,9 @@
                 <button class="btn-primary-saas px-4 py-2 rounded-lg text-sm font-medium w-full">Simpan</button>
             </form>
         </div>
+        @endif
 
-        <div class="xl:col-span-2 card-saas overflow-hidden dark:bg-gray-800">
+        <div class="{{ $bolehUbah ? 'xl:col-span-2' : 'xl:col-span-3' }} card-saas overflow-hidden dark:bg-gray-800">
             <div class="overflow-x-auto">
                 <table class="w-full table-saas">
                     <thead>
@@ -64,6 +67,7 @@
                                     <div class="mt-1 text-xs text-siakad-secondary dark:text-gray-400">SPP/semester: Rp {{ number_format($item->biaya_spp_semester, 0, ',', '.') }}</div>
                                 </td>
                                 <td class="py-4 px-5">
+                                    @if($bolehUbah)
                                     <details class="group">
                                         <summary class="cursor-pointer text-right text-sm text-blue-600 hover:underline list-none">Edit</summary>
                                         <div class="mt-3 p-4 rounded-lg border border-siakad-light dark:border-gray-700 bg-white dark:bg-gray-900 text-left">
@@ -82,6 +86,7 @@
                                             </form>
                                         </div>
                                     </details>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
