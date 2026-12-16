@@ -52,4 +52,12 @@ return [
     // AI Provider selection: 'gemini' or 'qwen'
     'ai_provider' => env('AI_PROVIDER', 'qwen'),
 
+
+    // Deploy dari GitHub tanpa SSH: php artisan deploy:github
+    'github_deploy' => [
+        'repo' => env('GITHUB_DEPLOY_REPO', 'kharisman/sakad-bn'),
+        'branch' => env('GITHUB_DEPLOY_BRANCH', 'main'),
+        'token' => env('GITHUB_DEPLOY_TOKEN'), // fine-grained, Contents: read-only (wajib bila repo privat)
+    ],
+
 ];
