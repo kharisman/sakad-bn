@@ -87,12 +87,6 @@ class ElearningController extends Controller
         $nextPertemuan = (int) $topik->max('pertemuan_ke') + 1;
         // Satu pertemuan bisa berisi beberapa topik; topik tanpa nomor = "Topik Umum".
         $pertemuan = $topik->groupBy(fn ($t) => $t->pertemuan_ke ?? 0);
-        // Pengisi melihat Pertemuan 1–16 (atau lebih) walau masih kosong, agar bisa langsung diisi.
-        if ($bisaMengisi) {
-            foreach (range(1, max(16, (int) $topik->max('pertemuan_ke'))) as $no) {
-                $pertemuan->put($no, $pertemuan->get($no, collect()));
-            }
-        }
         $pertemuan = $pertemuan->sortKeysUsing(fn ($a, $b) => ($a === 0) <=> ($b === 0) ?: $a <=> $b);
 
         return view('elearning.show', [

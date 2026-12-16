@@ -39,7 +39,8 @@
             modal: @js(old('_form')),
             pertemuanKe: @js(old('pertemuan_ke')),
             topikId: @js(old('topik_id', '')),
-            tambahTopik(no) { this.pertemuanKe = no || null; this.modal = 'topik'; },
+            baru: false,
+            tambahTopik(no, baru = false) { this.pertemuanKe = no || null; this.baru = baru; this.modal = 'topik'; },
             tambahMateri(id) { this.topikId = id || ''; this.modal = 'materi'; },
          }"
          @keydown.escape.window="modal = null">
@@ -63,7 +64,12 @@
 
     {{-- ================= Pertemuan (accordion) ================= --}}
     <section class="mb-8">
-        <h3 class="mb-3 text-lg font-semibold text-siakad-dark dark:text-white">Pertemuan</h3>
+        <div class="mb-3 flex items-center justify-between gap-3">
+            <h3 class="text-lg font-semibold text-siakad-dark dark:text-white">Pertemuan</h3>
+            @if($bisaMengisi && $nextPertemuan <= 32)
+                <button type="button" @click="tambahTopik({{ $nextPertemuan }}, true)" class="{{ $btn }}">+ Tambah Pertemuan</button>
+            @endif
+        </div>
 
         <div class="space-y-3">
             @forelse($pertemuan as $no => $daftarTopik)
@@ -141,7 +147,7 @@
                     </div>
                 </div>
             @empty
-                <div class="p-6 {{ $card }} text-sm text-siakad-secondary dark:text-gray-400">Belum ada pertemuan atau topik.</div>
+                <div class="p-6 {{ $card }} text-sm text-siakad-secondary dark:text-gray-400">Belum ada pertemuan.{{ $bisaMengisi ? ' Klik + Tambah Pertemuan untuk mulai mengisi.' : '' }}</div>
             @endforelse
         </div>
     </section>
@@ -155,7 +161,7 @@
                 @csrf
                 <input type="hidden" name="_form" value="topik">
                 <div class="flex items-center justify-between">
-                    <h3 class="font-semibold text-siakad-dark dark:text-white">Tambah Topik</h3>
+                    <h3 class="font-semibold text-siakad-dark dark:text-white" x-text="baru ? 'Tambah Pertemuan ' + pertemuanKe : 'Tambah Topik'"></h3>
                     <button type="button" @click="modal = null" class="text-siakad-secondary text-xl leading-none">&times;</button>
                 </div>
                 <div class="grid grid-cols-3 gap-3">
@@ -164,7 +170,7 @@
                         <input type="number" name="pertemuan_ke" min="1" max="32" x-model="pertemuanKe" placeholder="kosong = umum" class="{{ $input }}">
                     </div>
                     <div class="col-span-2">
-                        <label class="block text-xs text-siakad-secondary mb-1">Judul topik</label>
+                        <label class="block text-xs text-siakad-secondary mb-1" x-text="baru ? 'Judul topik pertama' : 'Judul topik'"></label>
                         <input type="text" name="judul" required maxlength="255" value="{{ old('_form') === 'topik' ? old('judul') : '' }}" placeholder="mis. Pengantar Anatomi" class="{{ $input }}">
                     </div>
                 </div>
