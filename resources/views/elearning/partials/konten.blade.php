@@ -41,7 +41,9 @@
             @csrf @method('PUT')
             <input type="text" name="judul" value="{{ $k->judul }}" required class="{{ $input }}">
             <select name="topik_id" class="{{ $input }}">
-                <option value="">Materi Lengkap</option>
+                @if(!$k->topik_id || !$adaLengkap)
+                    <option value="">Materi Lengkap</option>
+                @endif
                 @foreach($topik as $t)
                     <option value="{{ $t->id }}" @selected((int) $k->topik_id === (int) $t->id)>{{ $t->pertemuan_ke ? 'P'.$t->pertemuan_ke.' – ' : '' }}{{ \Illuminate\Support\Str::limit($t->judul, 40) }}</option>
                 @endforeach

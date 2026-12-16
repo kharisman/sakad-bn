@@ -101,6 +101,11 @@ class ElearningController extends Controller
         ]);
     }
 
+    private function adaMateriLengkap(MataKuliah $mataKuliah): bool
+    {
+        return LmsKonten::where('mata_kuliah_id', $mataKuliah->id)->whereNull('topik_id')->exists();
+    }
+
     /** Pertemuan yang dibuka lagi setelah simpan (null = materi lengkap, semua tertutup). */
     private function bukaUntuk(LmsKonten $konten): ?int
     {
@@ -153,6 +158,9 @@ class ElearningController extends Controller
     {
         $user = $request->user();
         $this->ensureCanContribute($user, $mataKuliah);
+        if (!$request->filled('topik_id') && $this->adaMateriLengkap($mataKuliah)) {
+            return back()->withInput()->withErrors(['topik_id' => 'Materi Lengkap hanya boleh satu. Ubah materi yang ada, atau letakkan materi baru di sebuah topik.']);
+        }
 
         $data = $request->validate([
             'topik_id' => ['nullable', Rule::exists('lms_topik', 'id')->where('mata_kuliah_id', $mataKuliah->id)],
@@ -222,6 +230,9 @@ class ElearningController extends Controller
         $data['isi'] = RichText::clean($data['isi'] ?? null);
         if ($konten->tipe === 'teks' && $data['isi'] === null) {
             return back()->withErrors(['isi' => 'Isi teks wajib diisi.']);
+        }
+        if (empty($data['topik_id']) && $konten->topik_id && $this->adaMateriLengkap($mataKuliah)) {
+            return back()->withErrors(['topik_id' => 'Materi Lengkap hanya boleh satu.']);
         }
 
         $konten->update([

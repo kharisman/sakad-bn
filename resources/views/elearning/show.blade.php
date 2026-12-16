@@ -6,8 +6,9 @@
         $btn = 'px-4 py-2 rounded-lg bg-siakad-primary text-white text-sm font-medium hover:opacity-90';
         $card = 'bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700';
         $ikon = ['pdf' => '📕', 'file' => '📎', 'link' => '🔗', 'teks' => '📝'];
-        $renderKonten = function ($k) use ($mataKuliah, $ikon, $canEdit, $input, $btn, $topik) {
-            return view('elearning.partials.konten', compact('k', 'mataKuliah', 'ikon', 'canEdit', 'input', 'btn', 'topik'))->render();
+        $adaLengkap = $materiLengkap->isNotEmpty();
+        $renderKonten = function ($k) use ($mataKuliah, $ikon, $canEdit, $input, $btn, $topik, $adaLengkap) {
+            return view('elearning.partials.konten', compact('k', 'mataKuliah', 'ikon', 'canEdit', 'input', 'btn', 'topik', 'adaLengkap'))->render();
         };
         $labelTopik = fn ($t) => ($t->pertemuan_ke ? 'P'.$t->pertemuan_ke.' – ' : '').\Illuminate\Support\Str::limit($t->judul, 45);
     @endphp
@@ -49,7 +50,7 @@
     <section class="mb-8">
         <div class="mb-3 flex items-center justify-between gap-3">
             <h3 class="text-lg font-semibold text-siakad-dark dark:text-white">Materi Lengkap</h3>
-            @if($bisaMengisi)
+            @if($bisaMengisi && $materiLengkap->isEmpty())
                 <button type="button" @click="tambahMateri('')" class="text-sm text-siakad-primary font-medium hover:underline">+ Materi Lengkap</button>
             @endif
         </div>
@@ -198,7 +199,9 @@
                     <div>
                         <label class="block text-xs text-siakad-secondary mb-1">Letakkan di</label>
                         <select name="topik_id" x-model="topikId" class="{{ $input }}">
-                            <option value="">Materi Lengkap</option>
+                            @if($materiLengkap->isEmpty())
+                                <option value="">Materi Lengkap</option>
+                            @endif
                             @foreach($topik as $t)
                                 <option value="{{ $t->id }}">{{ $labelTopik($t) }}</option>
                             @endforeach
