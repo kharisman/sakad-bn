@@ -141,7 +141,12 @@
                     @forelse($krs->krsDetail as $detail)
                     <div class="p-4 flex items-center gap-4 hover:bg-siakad-light/20 transition">
                         <div class="flex-1 min-w-0">
-                            <p class="font-medium text-siakad-dark truncate">{{ $detail->kelas->mataKuliah->nama_mk }}</p>
+                            <p class="font-medium text-siakad-dark truncate">
+                                {{ $detail->kelas->mataKuliah->nama_mk }}
+                                @if($detail->is_mengulang)
+                                <span class="ml-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-100 text-amber-700">Mengulang</span>
+                                @endif
+                            </p>
                             <p class="text-xs text-siakad-secondary">{{ $detail->kelas->mataKuliah->kode_mk }} • Kelas {{ $detail->kelas->nama_kelas }} • {{ $detail->kelas->dosen->user->name ?? '-' }}</p>
                         </div>
                         <div class="text-center px-3">
@@ -150,6 +155,12 @@
                             </span>
                             <p class="text-[10px] text-siakad-secondary mt-1">SKS</p>
                         </div>
+                        @if($detail->is_mengulang && $krs->status === 'draft')
+                        <form method="POST" action="{{ route('mahasiswa.krs.destroy', $detail->id) }}" onsubmit="return confirm('Batalkan mata kuliah mengulang ini?')">
+                            @csrf @method('DELETE')
+                            <button class="text-xs text-red-600 hover:underline">Batalkan</button>
+                        </form>
+                        @endif
                     </div>
                     @empty
                     <div class="py-12 text-center">
@@ -164,10 +175,43 @@
                 <!-- Total SKS Footer -->
                 <div class="px-6 py-4 border-t border-siakad-light dark:border-slate-700 flex justify-between items-center" style="background-color: var(--bg-card);">
                     <span class="font-semibold text-siakad-dark">Total SKS Diambil</span>
-                    <span class="font-bold text-siakad-primary text-lg">{{ $krs->krsDetail->sum(fn($d) => $d->kelas->mataKuliah->sks) }} SKS</span>
+                    <span class="font-bold text-siakad-primary text-lg">{{ $krs->krsDetail->sum(fn($d) => $d->kelas->mataKuliah->sks) }} <span class="text-sm font-normal text-siakad-secondary">/ maks {{ $maxSks }}</span> SKS</span>
                 </div>
             </div>
         </div>
 
+        @if($krs->status === 'draft')
+        <div class="card-saas overflow-hidden">
+            <div class="px-6 py-4 border-b border-siakad-light">
+                <h3 class="font-semibold text-siakad-dark">Ambil Mata Kuliah Mengulang</h3>
+                <p class="text-xs text-siakad-secondary mt-1">Mata kuliah semester sebelumnya yang kelasnya dibuka periode ini. Pilih bila Anda mengulang atau memperbaiki nilai.</p>
+            </div>
+            <div class="divide-y divide-siakad-light/50">
+                @forelse($kelasMengulang as $k)
+                <div class="p-4 flex items-center gap-4">
+                    <div class="flex-1 min-w-0">
+                        <p class="font-medium text-siakad-dark">
+                            {{ $k->mataKuliah->nama_mk }}
+                            @if($k->nilai_lama)
+                            <span class="ml-1 px-2 py-0.5 text-[10px] font-semibold rounded-full {{ in_array($k->nilai_lama, ['D', 'E']) ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600' }}">Nilai lama {{ $k->nilai_lama }}</span>
+                            @endif
+                        </p>
+                        <p class="text-xs text-siakad-secondary">{{ $k->mataKuliah->kode_mk }} • Semester {{ $k->mataKuliah->semester }} • Kelas {{ $k->nama_kelas }} • {{ $k->dosen->user->name ?? '-' }} • {{ $k->krs_detail_count }}/{{ $k->kapasitas }} terisi</p>
+                    </div>
+                    <span class="text-sm font-semibold text-siakad-primary">{{ $k->mataKuliah->sks }} SKS</span>
+                    <form method="POST" action="{{ route('mahasiswa.krs.store') }}">
+                        @csrf
+                        <input type="hidden" name="kelas_id" value="{{ $k->id }}">
+                        <button class="btn-primary-saas px-3 py-1.5 rounded-lg text-xs font-medium" @disabled($k->krs_detail_count >= $k->kapasitas)>
+                            {{ $k->krs_detail_count >= $k->kapasitas ? 'Penuh' : 'Ambil' }}
+                        </button>
+                    </form>
+                </div>
+                @empty
+                <p class="p-6 text-sm text-siakad-secondary">Belum ada kelas mata kuliah semester sebelumnya yang dibuka periode ini. Jika Anda perlu mengulang, hubungi BAAK agar kelasnya dibuka.</p>
+                @endforelse
+            </div>
+        </div>
+        @endif
     </div>
 </x-app-layout>

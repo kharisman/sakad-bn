@@ -84,7 +84,7 @@
                             {{ $detail->kelas->nama_kelas ?? '-' }}
                         </div>
                         <div class="flex-1 min-w-0">
-                            <p class="font-semibold text-siakad-dark dark:text-white">{{ $detail->kelas->mataKuliah->nama_mk ?? '-' }}</p>
+                            <p class="font-semibold text-siakad-dark dark:text-white">{{ $detail->kelas->mataKuliah->nama_mk ?? '-' }} @if($detail->is_mengulang)<span class="ml-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-100 text-amber-700">Mengulang</span>@endif</p>
                             <p class="text-sm text-siakad-secondary dark:text-gray-400">{{ $detail->kelas->mataKuliah->kode_mk ?? '-' }} • {{ $detail->kelas->dosen->user->name ?? '-' }}</p>
                         </div>
                         <div class="text-center">

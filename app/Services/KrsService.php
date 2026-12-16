@@ -74,7 +74,7 @@ class KrsService
 
             $targetKelas = collect();
             $missing = [];
-            $sudahDiambil = $krs->krsDetail()->pluck('kelas_id')->all();
+            $sudahDiambil = $krs->krsDetail()->where('is_mengulang', false)->pluck('kelas_id')->all();
 
             foreach ($mataKuliah as $mk) {
                 $daftarKelas = Kelas::withCount('krsDetail')
@@ -104,7 +104,9 @@ class KrsService
             }
 
             $targetKelasIds = $targetKelas->pluck('id')->all();
+            // Mata kuliah mengulang dipilih sendiri oleh mahasiswa: jangan disentuh sinkron otomatis.
             $removed = $krs->krsDetail()
+                ->where('is_mengulang', false)
                 ->whereNotIn('kelas_id', $targetKelasIds)
                 ->delete();
 
@@ -131,6 +133,66 @@ class KrsService
                 'missing' => $missing,
             ];
         });
+    }
+
+    /**
+     * Kelas periode aktif untuk mata kuliah semester sebelumnya (prodi sama) yang bisa diambil ulang.
+     */
+    public function getKelasMengulang(Krs $krs)
+    {
+        $krs->loadMissing('mahasiswa', 'tahunAkademik');
+        $mahasiswa = $krs->mahasiswa;
+        $semester = $this->getSemesterBerjalan($mahasiswa, $krs->tahunAkademik);
+        $mkDiKrs = $krs->krsDetail()->with('kelas')->get()->pluck('kelas.mata_kuliah_id')->filter()->all();
+
+        $kelas = Kelas::with(['mataKuliah', 'dosen.user'])
+            ->withCount('krsDetail')
+            ->where('tahun_akademik_id', $krs->tahun_akademik_id)
+            ->whereHas('mataKuliah', fn ($q) => $q->where('prodi_id', $mahasiswa->prodi_id)->where('semester', '<', $semester))
+            ->whereNotIn('mata_kuliah_id', $mkDiKrs ?: [0])
+            ->get()
+            ->sortBy(fn ($k) => [$k->mataKuliah->semester, $k->mataKuliah->kode_mk, $k->nama_kelas])
+            ->values();
+
+        // Nilai terakhir mahasiswa per mata kuliah (untuk ditampilkan).
+        $nilaiLama = \App\Models\Nilai::with('kelas:id,mata_kuliah_id')
+            ->where('mahasiswa_id', $mahasiswa->id)
+            ->get()
+            ->filter(fn ($n) => $n->kelas)
+            ->mapWithKeys(fn ($n) => [$n->kelas->mata_kuliah_id => $n->nilai_huruf]);
+
+        return $kelas->each(fn ($k) => $k->nilai_lama = $nilaiLama[$k->mata_kuliah_id] ?? null);
+    }
+
+    public function tambahMengulang(Krs $krs, int $kelasId): void
+    {
+        if ($krs->status !== 'draft') {
+            throw new KrsException('KRS sudah diajukan. Mata kuliah mengulang hanya bisa ditambah saat KRS masih draf.');
+        }
+
+        $kelas = $this->getKelasMengulang($krs)->firstWhere('id', $kelasId);
+        if (!$kelas) {
+            throw new KrsException('Kelas ini tidak bisa diambil sebagai mata kuliah mengulang.');
+        }
+        if ($kelas->krs_detail_count >= $kelas->kapasitas) {
+            throw new KrsException('Kelas sudah penuh.');
+        }
+
+        $sksSekarang = (int) $krs->krsDetail()->with('kelas.mataKuliah')->get()->sum(fn ($d) => $d->kelas->mataKuliah->sks ?? 0);
+        $maks = $this->getMaxSksForMahasiswa($krs->mahasiswa);
+        if ($sksSekarang + $kelas->mataKuliah->sks > $maks) {
+            throw KrsException::sksLimitExceeded($sksSekarang, (int) $kelas->mataKuliah->sks, $maks);
+        }
+
+        KrsDetail::create(['krs_id' => $krs->id, 'kelas_id' => $kelas->id, 'is_mengulang' => true]);
+    }
+
+    public function hapusMengulang(Krs $krs, int $detailId): void
+    {
+        if ($krs->status !== 'draft') {
+            throw new KrsException('KRS sudah diajukan dan tidak bisa diubah.');
+        }
+        $krs->krsDetail()->where('id', $detailId)->where('is_mengulang', true)->firstOrFail()->delete();
     }
 
     /**

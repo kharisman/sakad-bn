@@ -32,20 +32,37 @@ class KrsController extends Controller
         ]);
 
         $saldoMencukupi = $mahasiswa->hasSaldoMinimum();
+        $kelasMengulang = $krs->status === 'draft' ? $this->krsService->getKelasMengulang($krs) : collect();
+        $maxSks = $this->krsService->getMaxSksForMahasiswa($mahasiswa);
 
-        return view('mahasiswa.krs.index', compact('krs', 'mahasiswa', 'saldoMencukupi', 'semesterBerjalan', 'autoSync'));
+        return view('mahasiswa.krs.index', compact('krs', 'mahasiswa', 'saldoMencukupi', 'semesterBerjalan', 'autoSync', 'kelasMengulang', 'maxSks'));
     }
 
+    /** Tambah mata kuliah mengulang (mata kuliah semester wajib tetap otomatis). */
     public function store(Request $request)
     {
-        return redirect()->route('mahasiswa.krs.index')
-            ->with('error', 'KRS disusun otomatis berdasarkan semester dan program studi. Mahasiswa tidak perlu memilih kelas manual.');
+        $request->validate(['kelas_id' => 'required|integer']);
+        $krs = $this->krsService->getActiveKrsOrNew(Auth::user()->mahasiswa);
+
+        try {
+            $this->krsService->tambahMengulang($krs, (int) $request->kelas_id);
+            return redirect()->route('mahasiswa.krs.index')->with('success', 'Mata kuliah mengulang ditambahkan ke KRS.');
+        } catch (\Exception $e) {
+            return redirect()->route('mahasiswa.krs.index')->with('error', $e->getMessage());
+        }
     }
 
+    /** Batalkan mata kuliah mengulang; mata kuliah semester wajib tidak bisa dibatalkan. */
     public function destroy($detailId)
     {
-        return redirect()->route('mahasiswa.krs.index')
-            ->with('error', 'KRS disusun otomatis berdasarkan semester dan program studi. Mata kuliah tidak dapat dibatalkan manual.');
+        $krs = $this->krsService->getActiveKrsOrNew(Auth::user()->mahasiswa);
+
+        try {
+            $this->krsService->hapusMengulang($krs, (int) $detailId);
+            return redirect()->route('mahasiswa.krs.index')->with('success', 'Mata kuliah mengulang dibatalkan.');
+        } catch (\Exception $e) {
+            return redirect()->route('mahasiswa.krs.index')->with('error', 'Mata kuliah semester wajib tidak bisa dibatalkan.');
+        }
     }
 
     public function submit()

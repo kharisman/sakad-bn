@@ -97,7 +97,7 @@
                             <tr class="border-b border-siakad-light/50">
                                 <td class="py-4 px-5 text-sm text-siakad-secondary">{{ $index + 1 }}</td>
                                 <td class="py-4 px-5">
-                                    <p class="font-medium text-siakad-dark">{{ $detail->kelas->mataKuliah->nama_mk ?? '-' }}</p>
+                                    <p class="font-medium text-siakad-dark">{{ $detail->kelas->mataKuliah->nama_mk ?? '-' }} @if($detail->is_mengulang)<span class="ml-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-100 text-amber-700">Mengulang</span>@endif</p>
                                     <p class="text-xs text-siakad-secondary">{{ $detail->kelas->mataKuliah->kode_mk ?? '-' }} • Kelas {{ $detail->kelas->nama_kelas ?? '-' }}</p>
                                 </td>
                                 <td class="py-4 px-5 text-sm text-siakad-secondary">{{ $detail->kelas->dosen->user->name ?? '-' }}</td>

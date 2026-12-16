@@ -14,6 +14,11 @@ class KrsDetail extends Model
     protected $fillable = [
         'krs_id',
         'kelas_id',
+        'is_mengulang',
+    ];
+
+    protected $casts = [
+        'is_mengulang' => 'boolean',
     ];
 
     public function krs()
