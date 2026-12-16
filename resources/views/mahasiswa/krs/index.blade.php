@@ -114,6 +114,13 @@
         </div>
     </div>
 
+    @if($krs->status === 'draft' && $krs->krsDetail->isEmpty())
+    <div class="mb-6 p-4 bg-amber-100 border border-amber-300 text-amber-800 rounded-lg">
+        <p class="font-semibold mb-1">KRS Anda masih kosong.</p>
+        <p class="text-sm">Kelas untuk semester {{ $semesterBerjalan }} pada periode {{ $krs->tahunAkademik->tahun ?? '' }} {{ ucfirst($krs->tahunAkademik->semester ?? '') }} belum dibuka oleh BAAK. KRS akan terisi otomatis setelah kelas dibuka. Silakan hubungi BAAK.</p>
+    </div>
+    @endif
+
     @if(!empty($autoSync['missing']))
     <div class="mb-6 p-4 bg-amber-100 border border-amber-300 text-amber-800 rounded-lg">
         <p class="font-semibold mb-1">Beberapa mata kuliah semester ini kelasnya sudah penuh. Hubungi BAAK.</p>
