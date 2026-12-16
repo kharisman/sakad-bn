@@ -21,7 +21,7 @@
         <a href="{{ route('admin.pmb.index') }}" class="btn-ghost-saas px-4 py-2 rounded-lg text-sm font-medium">Pendaftar</a>
     </div>
 
-    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+    <div class="{{ $bolehUbah ? 'grid grid-cols-1 xl:grid-cols-3 gap-6' : '' }}">
         @if($bolehUbah)
         <div class="card-saas p-5 dark:bg-gray-800">
             <h3 class="font-semibold text-siakad-dark dark:text-white mb-4">Tambah Gelombang</h3>
@@ -33,7 +33,7 @@
         </div>
         @endif
 
-        <div class="{{ $bolehUbah ? 'xl:col-span-2' : 'xl:col-span-3' }} card-saas overflow-hidden dark:bg-gray-800">
+        <div class="{{ $bolehUbah ? 'xl:col-span-2' : '' }} card-saas overflow-hidden dark:bg-gray-800">
             <div class="overflow-x-auto">
                 <table class="w-full table-saas">
                     <thead>
@@ -41,7 +41,7 @@
                             <th class="text-left py-3 px-5 text-xs font-semibold text-siakad-secondary dark:text-gray-400 uppercase tracking-wider">Gelombang</th>
                             <th class="text-left py-3 px-5 text-xs font-semibold text-siakad-secondary dark:text-gray-400 uppercase tracking-wider">Periode</th>
                             <th class="text-left py-3 px-5 text-xs font-semibold text-siakad-secondary dark:text-gray-400 uppercase tracking-wider">Biaya</th>
-                            <th class="text-right py-3 px-5 text-xs font-semibold text-siakad-secondary dark:text-gray-400 uppercase tracking-wider">Aksi</th>
+                            @if($bolehUbah)<th class="text-right py-3 px-5 text-xs font-semibold text-siakad-secondary dark:text-gray-400 uppercase tracking-wider">Aksi</th>@endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-siakad-light dark:divide-gray-700">
@@ -66,8 +66,8 @@
                                     <div>Pendaftaran: Rp {{ number_format($item->biaya_pendaftaran, 0, ',', '.') }}</div>
                                     <div class="mt-1 text-xs text-siakad-secondary dark:text-gray-400">SPP/semester: Rp {{ number_format($item->biaya_spp_semester, 0, ',', '.') }}</div>
                                 </td>
+                                @if($bolehUbah)
                                 <td class="py-4 px-5">
-                                    @if($bolehUbah)
                                     <details class="group">
                                         <summary class="cursor-pointer text-right text-sm text-blue-600 hover:underline list-none">Edit</summary>
                                         <div class="mt-3 p-4 rounded-lg border border-siakad-light dark:border-gray-700 bg-white dark:bg-gray-900 text-left">
@@ -86,12 +86,12 @@
                                             </form>
                                         </div>
                                     </details>
-                                    @endif
                                 </td>
+                                @endif
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="py-12 text-center text-sm text-siakad-secondary dark:text-gray-400">Belum ada gelombang PMB.</td>
+                                <td colspan="{{ $bolehUbah ? 4 : 3 }}" class="py-12 text-center text-sm text-siakad-secondary dark:text-gray-400">Belum ada gelombang PMB.</td>
                             </tr>
                         @endforelse
                     </tbody>
