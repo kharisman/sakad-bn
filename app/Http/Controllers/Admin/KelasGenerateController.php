@@ -68,7 +68,8 @@ class KelasGenerateController extends Controller
             'prodi_id' => 'required|exists:prodi,id',
             'mk' => 'required|array|min:1',
             'mk.*' => ['integer', Rule::exists('mata_kuliah', 'id')->where('prodi_id', $request->input('prodi_id'))],
-            'nama_kelas' => 'required|string|max:10',
+            'nama_kelas' => 'array',
+            'nama_kelas.*' => 'nullable|string|max:10',
             'dosen' => 'array',
             'dosen.*' => 'nullable|exists:dosen,id',
             'kapasitas' => 'array',
@@ -77,10 +78,10 @@ class KelasGenerateController extends Controller
             'mk.required' => 'Centang minimal satu mata kuliah.',
         ]);
 
-        $tanpaDosen = collect($data['mk'])->reject(fn ($id) => !empty($data['dosen'][$id]) && !empty($data['kapasitas'][$id]));
+        $tanpaDosen = collect($data['mk'])->reject(fn ($id) => !empty($data['dosen'][$id]) && !empty($data['kapasitas'][$id]) && trim($data['nama_kelas'][$id] ?? '') !== '');
         if ($tanpaDosen->isNotEmpty()) {
             $nama = MataKuliah::whereIn('id', $tanpaDosen)->pluck('kode_mk')->implode(', ');
-            return back()->withInput()->withErrors(['dosen' => "Isi dosen dan kapasitas untuk mata kuliah yang dicentang: {$nama}."]);
+            return back()->withInput()->withErrors(['dosen' => "Isi nama kelas, dosen, dan kapasitas untuk mata kuliah yang dicentang: {$nama}."]);
         }
 
         $dibuat = 0;
@@ -88,7 +89,7 @@ class KelasGenerateController extends Controller
         DB::transaction(function () use ($data, $ta, &$dibuat, &$dilewati) {
             foreach (array_unique($data['mk']) as $mkId) {
                 $ada = Kelas::where('mata_kuliah_id', $mkId)->where('tahun_akademik_id', $ta->id)
-                    ->where('nama_kelas', $data['nama_kelas'])->exists();
+                    ->where('nama_kelas', trim($data['nama_kelas'][$mkId]))->exists();
                 if ($ada) {
                     $dilewati++;
                     continue;
@@ -97,7 +98,7 @@ class KelasGenerateController extends Controller
                     'mata_kuliah_id' => $mkId,
                     'dosen_id' => $data['dosen'][$mkId],
                     'tahun_akademik_id' => $ta->id,
-                    'nama_kelas' => $data['nama_kelas'],
+                    'nama_kelas' => trim($data['nama_kelas'][$mkId]),
                     'kapasitas' => $data['kapasitas'][$mkId],
                 ]);
                 $dibuat++;
@@ -106,7 +107,7 @@ class KelasGenerateController extends Controller
 
         $pesan = "{$dibuat} kelas dibuat.";
         if ($dilewati) {
-            $pesan .= " {$dilewati} dilewati karena kelas {$data['nama_kelas']} sudah ada.";
+            $pesan .= " {$dilewati} dilewati karena kelas dengan nama yang sama sudah ada.";
         }
 
         return back()->with('success', $pesan);

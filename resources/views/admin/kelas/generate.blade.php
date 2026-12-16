@@ -58,7 +58,7 @@
 
         <div class="card-saas dark:bg-gray-800 overflow-x-auto mb-6">
             <div class="px-5 py-3 border-b border-siakad-light dark:border-gray-700 flex items-center justify-between gap-3">
-                <h3 class="font-semibold text-siakad-dark dark:text-white">4. Centang mata kuliah yang dibuka, pilih dosen & kapasitas — Semester {{ $semester }}</h3>
+                <h3 class="font-semibold text-siakad-dark dark:text-white">4. Centang mata kuliah yang dibuka, isi kelas, dosen & kapasitas — Semester {{ $semester }}</h3>
                 @if($mataKuliah->isNotEmpty())
                 <label class="flex items-center gap-2 text-sm text-siakad-secondary">
                     <input type="checkbox" class="rounded" @change="$root.querySelectorAll('input.mk').forEach(c => c.checked = $event.target.checked)">
@@ -77,6 +77,7 @@
                         <th class="text-left py-3 px-5 text-xs font-semibold text-siakad-secondary uppercase">Mata Kuliah</th>
                         <th class="text-left py-3 px-5 text-xs font-semibold text-siakad-secondary uppercase">SKS</th>
                         <th class="text-left py-3 px-5 text-xs font-semibold text-siakad-secondary uppercase">Kelas yang sudah ada</th>
+                        <th class="text-left py-3 px-3 text-xs font-semibold text-siakad-secondary uppercase w-24">Nama kelas</th>
                         <th class="text-left py-3 px-3 text-xs font-semibold text-siakad-secondary uppercase">Dosen pengampu</th>
                         <th class="text-left py-3 px-3 text-xs font-semibold text-siakad-secondary uppercase w-28">Kapasitas</th>
                     </tr>
@@ -89,6 +90,9 @@
                         <td class="py-2 px-5 text-sm dark:text-gray-300">{{ $mk->nama_mk }}</td>
                         <td class="py-2 px-5 text-sm dark:text-gray-300">{{ $mk->sks }}</td>
                         <td class="py-2 px-5 text-sm text-siakad-secondary">{{ $sudahAda[$mk->id] ?? '-' }}</td>
+                        <td class="py-2 px-3">
+                            <input type="text" name="nama_kelas[{{ $mk->id }}]" value="{{ old("nama_kelas.$mk->id", 'A') }}" maxlength="10" class="input-saas px-3 py-2 text-sm w-20 dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
+                        </td>
                         <td class="py-2 px-3">
                             <select name="dosen[{{ $mk->id }}]" class="input-saas px-3 py-2 text-sm w-full min-w-[12rem] dark:bg-gray-900 dark:border-gray-700 dark:text-gray-300">
                                 <option value="">— pilih dosen —</option>
@@ -109,10 +113,6 @@
 
         @if($mataKuliah->isNotEmpty())
         <div class="card-saas dark:bg-gray-800 p-5 flex flex-wrap items-end gap-4">
-            <div>
-                <label class="{{ $label }}">Nama kelas</label>
-                <input type="text" name="nama_kelas" value="{{ old('nama_kelas', 'A') }}" maxlength="10" required class="{{ $input }} w-32">
-            </div>
             <button type="submit" class="btn-primary-saas px-5 py-2.5 rounded-lg text-sm font-medium">Buat Kelas</button>
             <span class="text-xs text-siakad-secondary">Hanya baris yang dicentang yang dibuat. Jadwal & ruangan diatur di Data Kelas.</span>
         </div>
