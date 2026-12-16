@@ -86,8 +86,14 @@ class ElearningController extends Controller
         $maxUploadMb = (int) floor(self::maxUploadKb() / 1024);
         $nextPertemuan = (int) $topik->max('pertemuan_ke') + 1;
         // Satu pertemuan bisa berisi beberapa topik; topik tanpa nomor = "Topik Umum".
-        $pertemuan = $topik->groupBy(fn ($t) => $t->pertemuan_ke ?? 0)
-            ->sortKeysUsing(fn ($a, $b) => ($a === 0) <=> ($b === 0) ?: $a <=> $b);
+        $pertemuan = $topik->groupBy(fn ($t) => $t->pertemuan_ke ?? 0);
+        // Pengisi melihat Pertemuan 1–16 (atau lebih) walau masih kosong, agar bisa langsung diisi.
+        if ($bisaMengisi) {
+            foreach (range(1, max(16, (int) $topik->max('pertemuan_ke'))) as $no) {
+                $pertemuan->put($no, $pertemuan->get($no, collect()));
+            }
+        }
+        $pertemuan = $pertemuan->sortKeysUsing(fn ($a, $b) => ($a === 0) <=> ($b === 0) ?: $a <=> $b);
 
         return view('elearning.show', [
             'mataKuliah' => $mataKuliah,
@@ -99,6 +105,12 @@ class ElearningController extends Controller
             'canEdit' => fn ($item) => $this->canModify($user, $mataKuliah, $item),
             'maxUploadMb' => $maxUploadMb,
         ]);
+    }
+
+    /** Pertemuan yang dibuka lagi setelah simpan (null = materi lengkap, semua tertutup). */
+    private function bukaUntuk(LmsKonten $konten): ?int
+    {
+        return $konten->topik_id ? (int) (LmsTopik::whereKey($konten->topik_id)->value('pertemuan_ke') ?? 0) : null;
     }
 
     // ---------- Topik / pertemuan ----------
@@ -114,7 +126,7 @@ class ElearningController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Pertemuan/topik berhasil ditambahkan.');
+        return back()->with('success', 'Pertemuan/topik berhasil ditambahkan.')->with('buka', $data['pertemuan_ke'] ?? 0);
     }
 
     public function updateTopik(Request $request, MataKuliah $mataKuliah, LmsTopik $topik): RedirectResponse
@@ -124,7 +136,7 @@ class ElearningController extends Controller
 
         $topik->update($this->validateTopik($request));
 
-        return back()->with('success', 'Pertemuan/topik berhasil diperbarui.');
+        return back()->with('success', 'Pertemuan/topik berhasil diperbarui.')->with('buka', $topik->pertemuan_ke ?? 0);
     }
 
     public function destroyTopik(Request $request, MataKuliah $mataKuliah, LmsTopik $topik): RedirectResponse
@@ -199,7 +211,7 @@ class ElearningController extends Controller
 
         $konten->save();
 
-        return back()->with('success', 'Materi berhasil ditambahkan.');
+        return back()->with('success', 'Materi berhasil ditambahkan.')->with('buka', $this->bukaUntuk($konten));
     }
 
     public function updateKonten(Request $request, MataKuliah $mataKuliah, LmsKonten $konten): RedirectResponse
@@ -225,7 +237,7 @@ class ElearningController extends Controller
             'url' => $konten->tipe === 'link' ? $data['url'] : $konten->url,
         ]);
 
-        return back()->with('success', 'Materi berhasil diperbarui.');
+        return back()->with('success', 'Materi berhasil diperbarui.')->with('buka', $this->bukaUntuk($konten->fresh()));
     }
 
     public function destroyKonten(Request $request, MataKuliah $mataKuliah, LmsKonten $konten): RedirectResponse
