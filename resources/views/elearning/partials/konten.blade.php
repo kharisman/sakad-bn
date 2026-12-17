@@ -11,6 +11,7 @@
             <div class="mt-2 flex flex-wrap items-center gap-3 text-sm">
                 @if($k->tipe === 'link')
                     <a href="{{ $k->url }}" target="_blank" rel="noopener noreferrer" class="text-siakad-primary hover:underline break-all">{{ $k->url }}</a>
+                    @include('partials.link-embed', ['url' => $k->url])
                 @elseif($k->file_path)
                     @if($k->isPdf())
                         <a href="{{ route('elearning.file', [$mataKuliah, $k]) }}" target="_blank" class="text-siakad-primary font-medium hover:underline">Buka PDF</a>

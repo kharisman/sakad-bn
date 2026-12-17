@@ -39,18 +39,33 @@
         </div>
     </div>
 
+    <a href="{{ route('elearning.show', $kelas->mataKuliah) }}" class="card-saas dark:bg-gray-800 p-4 mb-4 flex items-center justify-between gap-3 hover:bg-siakad-light/30 transition">
+        <div>
+            <p class="font-semibold text-siakad-dark dark:text-white text-sm">Materi Mata Kuliah (LMS)</p>
+            <p class="text-xs text-siakad-secondary dark:text-gray-400">Materi Lengkap dan topik per pertemuan untuk {{ $kelas->mataKuliah->nama_mk }}</p>
+        </div>
+        <span class="text-siakad-primary text-sm font-medium">Buka →</span>
+    </a>
+
     <!-- Pertemuan List with Materi -->
     <div class="space-y-4">
+        @php
+            // Buka otomatis pertemuan terdekat (hari ini atau berikutnya), selain itu pertemuan terakhir.
+            $bukaId = optional($pertemuanList->first(fn ($p) => $p->tanggal && $p->tanggal->gte(today())) ?? $pertemuanList->last())->id;
+        @endphp
         @forelse($pertemuanList as $pertemuan)
-        <div class="card-saas dark:bg-gray-800 overflow-hidden">
+        <div class="card-saas dark:bg-gray-800 overflow-hidden" x-data="{ buka: {{ $pertemuan->id === $bukaId ? 'true' : 'false' }} }">
             <!-- Pertemuan Header -->
-            <div class="px-5 py-4 border-b border-siakad-light dark:border-gray-700 flex items-center justify-between">
+            <div class="px-5 py-4 border-siakad-light dark:border-gray-700 flex items-center justify-between" @click="buka = !buka" :class="buka ? 'border-b' : ''" style="cursor:pointer">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 bg-siakad-primary/10 dark:bg-blue-500/20 rounded-full flex items-center justify-center">
                         <span class="text-sm font-bold text-siakad-primary dark:text-blue-400">{{ $pertemuan->pertemuan_ke }}</span>
                     </div>
                     <div>
-                        <h3 class="font-semibold text-siakad-dark dark:text-white">Pertemuan {{ $pertemuan->pertemuan_ke }}</h3>
+                        <h3 class="font-semibold text-siakad-dark dark:text-white flex items-center gap-2">
+                            Pertemuan {{ $pertemuan->pertemuan_ke }}
+                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full {{ $pertemuan->materiList->count() ? 'bg-siakad-primary/10 text-siakad-primary' : 'bg-gray-100 text-gray-500' }}">{{ $pertemuan->materiList->count() }} materi</span>
+                        </h3>
                         <p class="text-xs text-siakad-secondary dark:text-gray-400">
                             {{ $pertemuan->tanggal?->format('d M Y') ?? 'Belum dijadwalkan' }}
                             @if($pertemuan->materi)
@@ -60,14 +75,15 @@
                         </p>
                     </div>
                 </div>
-                <button onclick="toggleUploadModal({{ $pertemuan->id }})" class="btn-primary-saas px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1">
+                <button @click.stop onclick="toggleUploadModal({{ $pertemuan->id }})" class="btn-primary-saas px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                     Tambah Materi
                 </button>
+                <svg class="w-5 h-5 text-siakad-secondary ml-2 transition-transform" :class="buka ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </div>
 
             <!-- Materi List -->
-            <div class="p-4">
+            <div class="p-4" x-show="buka" x-cloak>
                 @if($pertemuan->materiList->count() > 0)
                 <div class="space-y-2">
                     @foreach($pertemuan->materiList as $materi)
@@ -94,6 +110,9 @@
                                 @endif
                                 @if($materi->isFile())
                                 <p class="text-xs text-siakad-secondary dark:text-gray-500">{{ $materi->file_name }} • {{ $materi->formatted_file_size }}</p>
+                                @endif
+                                @if($materi->isExternalLink())
+                                <a href="{{ $materi->link_external }}" target="_blank" rel="noopener noreferrer" class="text-xs text-siakad-primary hover:underline break-all">{{ $materi->link_external }}</a>
                                 @endif
                             </div>
                         </div>
@@ -181,7 +200,7 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-siakad-dark dark:text-gray-300 mb-2">Link External</label>
+                        <label class="block text-sm font-medium text-siakad-dark dark:text-gray-300 mb-2">Link (Google Drive, YouTube, dll.)</label>
                         <input type="url" name="link_external" class="input-saas w-full px-4 py-2.5 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white" placeholder="https://youtube.com/... atau https://drive.google.com/...">
                     </div>
                     <label class="flex items-center gap-2 text-sm text-siakad-dark dark:text-gray-300">
