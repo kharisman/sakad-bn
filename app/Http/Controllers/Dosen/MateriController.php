@@ -34,7 +34,14 @@ class MateriController extends Controller
             ->orderBy('pertemuan_ke')
             ->get();
 
-        return view('dosen.materi.index', compact('kelas', 'pertemuanList'));
+        $lms = app(\App\Services\LmsGabunganService::class);
+        $adaJadwal = $pertemuanList->isNotEmpty();
+        if (! $adaJadwal) {
+            $pertemuanList = $lms->slotSementara();
+        }
+        extract($lms->untuk($kelas->mataKuliah, $pertemuanList));
+
+        return view('dosen.materi.index', compact('kelas', 'pertemuanList', 'adaJadwal', 'materiLengkap', 'lmsPerPertemuan', 'lmsLainnya'));
     }
 
     /**

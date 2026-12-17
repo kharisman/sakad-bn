@@ -39,22 +39,41 @@
         </div>
     </div>
 
-    <a href="{{ route('elearning.show', $kelas->mataKuliah) }}" class="card-saas dark:bg-gray-800 p-4 mb-4 flex items-center justify-between gap-3 hover:bg-siakad-light/30 transition">
-        <div>
-            <p class="font-semibold text-siakad-dark dark:text-white text-sm">Materi Mata Kuliah (LMS)</p>
-            <p class="text-xs text-siakad-secondary dark:text-gray-400">Materi Lengkap dan topik per pertemuan untuk {{ $kelas->mataKuliah->nama_mk }}</p>
+    @if(!$adaJadwal)
+    <div class="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+        Kelas ini belum punya jadwal, jadi pertemuan ditampilkan tanpa tanggal. @if('d' === 'd') Materi khusus kelas bisa ditambahkan setelah BAAK mengatur jadwal. @endif
+    </div>
+    @endif
+
+    <div class="card-saas dark:bg-gray-800 p-4 mb-4">
+        <div class="flex items-center justify-between gap-3 mb-2">
+            <h3 class="font-semibold text-siakad-dark dark:text-white text-sm">📘 Materi Lengkap</h3>
+            @if(in_array(auth()->user()->effectiveRole(), ['dosen', 'kaprodi', 'baak', 'superadmin'], true))
+            <a href="{{ route('elearning.show', $kelas->mataKuliah) }}" class="text-xs text-siakad-primary hover:underline">Ubah materi mata kuliah →</a>
+            @endif
         </div>
-        <span class="text-siakad-primary text-sm font-medium">Buka →</span>
-    </a>
+        <div class="space-y-2">
+            @forelse($materiLengkap as $k)
+                @include('materi.partials.lms-konten', ['k' => $k, 'mk' => $kelas->mataKuliah])
+            @empty
+                <p class="text-xs text-siakad-secondary">Belum ada Materi Lengkap untuk mata kuliah ini.</p>
+            @endforelse
+        </div>
+    </div>
+
 
     <!-- Pertemuan List with Materi -->
     <div class="space-y-4">
         @php
             // Buka otomatis pertemuan terdekat (hari ini atau berikutnya), selain itu pertemuan terakhir.
-            $bukaId = optional($pertemuanList->first(fn ($p) => $p->tanggal && $p->tanggal->gte(today())) ?? $pertemuanList->last())->id;
+            $bukaKe = optional($pertemuanList->first(fn ($p) => $p->tanggal && $p->tanggal->gte(today())) ?? ($adaJadwal ? $pertemuanList->last() : $pertemuanList->first()))->pertemuan_ke;
         @endphp
         @forelse($pertemuanList as $pertemuan)
-        <div class="card-saas dark:bg-gray-800 overflow-hidden" x-data="{ buka: {{ $pertemuan->id === $bukaId ? 'true' : 'false' }} }">
+        <div class="card-saas dark:bg-gray-800 overflow-hidden" x-data="{ buka: {{ $pertemuan->pertemuan_ke === $bukaKe ? 'true' : 'false' }} }">
+            @php
+                $topikPertemuan = $lmsPerPertemuan->get((int) $pertemuan->pertemuan_ke, collect());
+                $jumlahMateri = $pertemuan->materiList->count() + $topikPertemuan->sum(fn ($t) => $t->konten->count());
+            @endphp
             <!-- Pertemuan Header -->
             <div class="px-5 py-4 border-siakad-light dark:border-gray-700 flex items-center justify-between" @click="buka = !buka" :class="buka ? 'border-b' : ''" style="cursor:pointer">
                 <div class="flex items-center gap-3">
@@ -64,7 +83,7 @@
                     <div>
                         <h3 class="font-semibold text-siakad-dark dark:text-white flex items-center gap-2">
                             Pertemuan {{ $pertemuan->pertemuan_ke }}
-                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full {{ $pertemuan->materiList->count() ? 'bg-siakad-primary/10 text-siakad-primary' : 'bg-gray-100 text-gray-500' }}">{{ $pertemuan->materiList->count() }} materi</span>
+                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full {{ $jumlahMateri ? 'bg-siakad-primary/10 text-siakad-primary' : 'bg-gray-100 text-gray-500' }}">{{ $jumlahMateri }} materi</span>
                         </h3>
                         <p class="text-xs text-siakad-secondary dark:text-gray-400">
                             {{ $pertemuan->tanggal?->format('d M Y') ?? 'Belum dijadwalkan' }}
@@ -75,16 +94,25 @@
                         </p>
                     </div>
                 </div>
+                @if($pertemuan->id)
                 <button @click.stop onclick="toggleUploadModal({{ $pertemuan->id }})" class="btn-primary-saas px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                     Tambah Materi
                 </button>
+                @endif
                 <svg class="w-5 h-5 text-siakad-secondary ml-2 transition-transform" :class="buka ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </div>
 
             <!-- Materi List -->
             <div class="p-4" x-show="buka" x-cloak>
+                @if($topikPertemuan->isNotEmpty())
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-siakad-secondary mb-2">Materi mata kuliah</p>
+                @include('materi.partials.lms-topik', ['topikList' => $topikPertemuan, 'mk' => $kelas->mataKuliah])
+                @endif
                 @if($pertemuan->materiList->count() > 0)
+                @if($topikPertemuan->isNotEmpty())
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-siakad-secondary mt-4 mb-2">Materi dari dosen kelas {{ $kelas->nama_kelas }}</p>
+                @endif
                 <div class="space-y-2">
                     @foreach($pertemuan->materiList as $materi)
                     <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg group hover:bg-gray-100 dark:hover:bg-gray-700 transition">
@@ -146,7 +174,7 @@
                     </div>
                     @endforeach
                 </div>
-                @else
+                @elseif($topikPertemuan->isEmpty())
                 <div class="text-center py-8 text-siakad-secondary dark:text-gray-400">
                     <svg class="w-10 h-10 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                     <p class="text-sm">Belum ada materi untuk pertemuan ini</p>
@@ -161,6 +189,13 @@
         @endforelse
     </div>
 
+    @if($lmsLainnya->isNotEmpty())
+    <div class="card-saas dark:bg-gray-800 p-4 mt-4">
+        <h3 class="font-semibold text-siakad-dark dark:text-white text-sm mb-3">Topik lain mata kuliah</h3>
+        @include('materi.partials.lms-topik', ['topikList' => $lmsLainnya, 'mk' => $kelas->mataKuliah])
+    </div>
+    @endif
+
     <!-- Upload Modal -->
     <div id="uploadModal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
         <div class="bg-white dark:bg-gray-800 rounded-xl w-full max-w-md animate-fade-in">
@@ -173,7 +208,7 @@
                     <div>
                         <label class="block text-sm font-medium text-siakad-dark dark:text-gray-300 mb-2">Materi untuk Pertemuan</label>
                         <select name="pertemuan_id" id="uploadPertemuanId" class="input-saas w-full px-4 py-2.5 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white" required>
-                            @foreach($pertemuanList as $pertemuan)
+                            @foreach($pertemuanList->filter(fn ($p) => $p->id) as $pertemuan)
                             <option value="{{ $pertemuan->id }}">Pertemuan {{ $pertemuan->pertemuan_ke }}</option>
                             @endforeach
                         </select>
